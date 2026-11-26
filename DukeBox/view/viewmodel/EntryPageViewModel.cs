@@ -3,6 +3,7 @@ using DukeBox.DI.contract;
 using DukeBox.model;
 using io.github.toyota32k.BooLib.Utils;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.Windows.Storage.Pickers;
 using Reactive.Bindings;
 using System;
 using System.Collections.ObjectModel;
@@ -288,13 +289,12 @@ public class EntryPageViewModel {
         }
         var dstFolder = await FolderPickerBuilder.Create(App.MainWindow)
             .SetIdentifier("Source Folder")
-            .SetViewMode(Windows.Storage.Pickers.PickerViewMode.List)
+            .SetViewMode(PickerViewMode.List)
             .PickAsync();
         if (dstFolder == null) {
             return;
         }
-        var path = dstFolder.Path;
-        if (!await CheckPathConfliction(path, false)) {
+        if (!await CheckPathConfliction(dstFolder, false)) {
             return;
         }
         var checkBox = new CheckBox() {
@@ -310,13 +310,13 @@ public class EntryPageViewModel {
             return;
         }
         var recursive = checkBox.IsChecked ?? false;
-        if (recursive && !await CheckPathConfliction(path, true)) {
+        if (recursive && !await CheckPathConfliction(dstFolder, true)) {
             return;
         }
 
         await WithBusy("Adding source folder...", async () => {
             await _dBService.EditSourceDirectoryStore(async store => {
-                var newEntry = await Task.Run(()=>store.Add(path, recursive, currentChannel.Id));
+                var newEntry = await Task.Run(()=>store.Add(dstFolder, recursive, currentChannel.Id));
                 if (newEntry == null) {
                     return false;
                 }

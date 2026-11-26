@@ -81,7 +81,7 @@ public class MediaMetaDataRetriever {
     /**
      * FFProbe(GGAnalyzer) を使って作成日時を取得
      */
-    private static async Task<DateTimeOffset?> DateFromAnalyzerAsync(string path, GGAnalyzer.Analysis? analysis) {
+    private static async Task<DateTimeOffset?> DateFromAnalyzerAsync(string path, Analysis? analysis) {
         if (analysis==null) {
             return null;
         }
@@ -149,7 +149,7 @@ public class MediaMetaDataRetriever {
     /**
      * GGAnalyzer (ffprobe) を実行
      */
-    private static GGAnalyzer.Analysis? AnalyzeByFFProbe(string path) {
+    private static Analysis? AnalyzeByFFProbe(string path) {
         if (!PreferFFMpeg || !GGConfig.UseFFMpeg) {
             // ffmpegを使わない設定なら nullを返す。
             return null;
@@ -188,7 +188,7 @@ public class MediaMetaDataRetriever {
      * 動画／音声ファイルの再生時間を取得する。
      * ffprobe --> Shell --> MediaClip の順で取得する。
      */
-    private static async Task<TimeSpan?> GetDurationAsync(string path, GGAnalyzer.Analysis? analysis = null) {
+    private static async Task<TimeSpan?> GetDurationAsync(string path, Analysis? analysis = null) {
         //if (!FileScanner.IsAVFile(path)) {
         //    return null;
         //}
