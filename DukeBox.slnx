@@ -1,5 +1,8 @@
-﻿<Solution>
+<Solution>
   <Configurations>
+    <BuildType Name="Debug" />
+    <BuildType Name="Release" />
+    <BuildType Name="ReleaseUnpackaged" />
     <Platform Name="ARM64" />
     <Platform Name="x64" />
     <Platform Name="x86" />
@@ -10,13 +13,20 @@
     <Platform Solution="*|x86" Project="x86" />
     <Deploy />
   </Project>
-  <Project Path="external/win-boo-lib/Server/Server.csproj" />
+  <Project Path="external/win-boo-lib/Server/Server.csproj">
+    <BuildType Solution="ReleaseUnpackaged|*" Project="Release" />
+  </Project>
   <Project Path="UnitTests/UnitTests.csproj">
+    <BuildType Solution="ReleaseUnpackaged|*" Project="Release" />
     <Platform Solution="*|ARM64" Project="ARM64" />
     <Platform Solution="*|x64" Project="x64" />
     <Platform Solution="*|x86" Project="x86" />
     <Deploy />
   </Project>
-  <Project Path="external/win-boo-lib/Utils/Utils.csproj" />
-  <Project Path="external/win-boo-lib/Media/Media.csproj" />
+  <Project Path="external/win-boo-lib/Utils/Utils.csproj">
+    <BuildType Solution="ReleaseUnpackaged|*" Project="Release" />
+  </Project>
+  <Project Path="external/win-boo-lib/Media/Media.csproj">
+    <BuildType Solution="ReleaseUnpackaged|*" Project="Release" />
+  </Project>
 </Solution>

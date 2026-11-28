@@ -6,6 +6,7 @@
     <RootNamespace>DukeBox</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <Platforms>x86;x64;ARM64</Platforms>
+    <Configurations>Debug;Release;ReleaseUnpackaged</Configurations>
     <RuntimeIdentifiers>win-x86;win-x64;win-arm64</RuntimeIdentifiers>
     <PublishProfile>win-$(Platform).pubxml</PublishProfile>
     <UseWinUI>true</UseWinUI>
@@ -24,6 +25,22 @@
     <PropertyGroup Condition="'$(Configuration)' == 'Release'">
       <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
     </PropertyGroup>
+    <!-- ReleaseUnpackaged: MSI (installer\build-msi.ps1) 用の Unpackaged 構成 -->
+    <PropertyGroup Condition="'$(Configuration)' == 'ReleaseUnpackaged'">
+      <WindowsPackageType>None</WindowsPackageType>
+      <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+      <SelfContained>true</SelfContained>
+      <GenerateAppxPackageOnBuild>false</GenerateAppxPackageOnBuild>
+      <Optimize>true</Optimize>
+      <DebugType>pdbonly</DebugType>
+      <DefineConstants>$(DefineConstants);RELEASE</DefineConstants>
+    </PropertyGroup>
+    <!-- 参照ライブラリは Release 構成でビルドする -->
+    <ItemDefinitionGroup Condition="'$(Configuration)' == 'ReleaseUnpackaged'">
+      <ProjectReference>
+        <SetConfiguration>Configuration=Release</SetConfiguration>
+      </ProjectReference>
+    </ItemDefinitionGroup>
   <ItemGroup>
     <Content Remove="Assets\db.svg" />
   </ItemGroup>

@@ -72,3 +72,5 @@ x86/
 .github/upgrades
 DukeBox/AppPackages
 DukeBox/DukeBox_TemporaryKey.pfx
+
+installer/out/

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  DukeBox MSI 定義 (WiX Toolset v5)
+  プリプロセッサ変数 (build-msi.ps1 から -d で渡される):
+	PublishDir : ReleaseUnpackaged 構成で publish した出力フォルダー
+	Version    : 製品バージョン (例: 0.1.4.0)
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+	 xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+
+  <!-- UpgradeCode は製品ごとに固定。変更するとアップグレードできなくなる -->
+  <Package Name="DukeBox"
+		   Manufacturer="toyota-m2k"
+		   Version="$(var.Version)"
+		   UpgradeCode="3F6A2C1E-8B4D-4E7A-9C2F-5D1B7E0A9F34"
+		   Language="1041"
+		   Codepage="932"
+		   Scope="perMachine">
+
+	<MajorUpgrade DowngradeErrorMessage="より新しいバージョンの [ProductName] が既にインストールされています。" />
+	<MediaTemplate EmbedCab="yes" />
+
+	<Icon Id="AppIcon" SourceFile="$(var.PublishDir)\DukeBox.exe" />
+	<Property Id="ARPPRODUCTICON" Value="AppIcon" />
+
+	<!-- x64/ARM64 は Program Files、x86 は Program Files (x86) -->
+	<StandardDirectory Id="ProgramFiles6432Folder">
+	  <Directory Id="INSTALLFOLDER" Name="DukeBox" />
+	</StandardDirectory>
+
+	<StandardDirectory Id="ProgramMenuFolder" />
+
+	<Feature Id="Main" Title="DukeBox">
+	  <Files Directory="INSTALLFOLDER" Include="$(var.PublishDir)\**">
+		<Exclude Files="$(var.PublishDir)\**\*.pdb" />
+	  </Files>
+	  <ComponentRef Id="StartMenuShortcut" />
+	</Feature>
+
+	<Component Id="StartMenuShortcut" Directory="ProgramMenuFolder">
+	  <Shortcut Id="AppShortcut"
+				Name="DukeBox"
+				Target="[INSTALLFOLDER]DukeBox.exe"
+				WorkingDirectory="INSTALLFOLDER" />
+	  <RegistryValue Root="HKMU" Key="Software\toyota-m2k\DukeBox"
+					 Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+	</Component>
+
+	<ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+  </Package>
+</Wix>
