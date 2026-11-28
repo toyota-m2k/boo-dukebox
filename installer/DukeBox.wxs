@@ -20,8 +20,12 @@
 	<MajorUpgrade DowngradeErrorMessage="より新しいバージョンの [ProductName] が既にインストールされています。" />
 	<MediaTemplate EmbedCab="yes" />
 
-	<Icon Id="AppIcon" SourceFile="$(var.PublishDir)\DukeBox.exe" />
+	<Icon Id="AppIcon" SourceFile="$(sys.SOURCEFILEDIR)..\DukeBox\Assets\WindowIcon.ico" />
 	<Property Id="ARPPRODUCTICON" Value="AppIcon" />
+
+	<!-- インストーラー画面のビットマップ (原画: DukeBox/Assets/db.svg) -->
+	<WixVariable Id="WixUIBannerBmp" Value="$(sys.SOURCEFILEDIR)banner.bmp" />
+	<WixVariable Id="WixUIDialogBmp" Value="$(sys.SOURCEFILEDIR)dialog.bmp" />
 
 	<!-- x64/ARM64 は Program Files、x86 は Program Files (x86) -->
 	<StandardDirectory Id="ProgramFiles6432Folder">
@@ -41,6 +45,7 @@
 	  <Shortcut Id="AppShortcut"
 				Name="DukeBox"
 				Target="[INSTALLFOLDER]DukeBox.exe"
+				Icon="AppIcon"
 				WorkingDirectory="INSTALLFOLDER" />
 	  <RegistryValue Root="HKMU" Key="Software\toyota-m2k\DukeBox"
 					 Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
