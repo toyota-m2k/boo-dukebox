@@ -10,14 +10,14 @@
 
   <Identity
     Name="90db85bf-c4b7-45c4-836b-75eb3c8d59e1"
-    Publisher="CN=mitsuki"
-    Version="0.1.1.0" />
+    Publisher="CN=io.github.toyota-m2k"
+    Version="0.1.4.0" />
 
   <mp:PhoneIdentity PhoneProductId="90db85bf-c4b7-45c4-836b-75eb3c8d59e1" PhonePublisherId="00000000-0000-0000-0000-000000000000"/>
 
   <Properties>
     <DisplayName>DukeBox</DisplayName>
-    <PublisherDisplayName>mitsuki</PublisherDisplayName>
+    <PublisherDisplayName>toyota-m2k</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
 

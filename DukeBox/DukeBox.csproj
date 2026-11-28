@@ -20,8 +20,9 @@
       <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
     </PropertyGroup>
     <!-- Release: framework-dependent MSIX -->
+	<!-- サイドローディングで配布するため、SelfContained=true としておく -->
     <PropertyGroup Condition="'$(Configuration)' == 'Release'">
-      <WindowsAppSDKSelfContained>false</WindowsAppSDKSelfContained>
+      <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
     </PropertyGroup>
   <ItemGroup>
     <Content Remove="Assets\db.svg" />
@@ -110,5 +111,13 @@
     <PublishReadyToRun Condition="'$(Configuration)' != 'Debug'">True</PublishReadyToRun>
     <!-- EF Core / Newtonsoft.Json などリフレクション依存ライブラリがトリミング非対応のため無効化 -->
     <PublishTrimmed>False</PublishTrimmed>
+    <GenerateAppInstallerFile>False</GenerateAppInstallerFile>
+    <AppxPackageSigningEnabled>True</AppxPackageSigningEnabled>
+    <PackageCertificateThumbprint>91A7A284B2A3A40E709CB01DEA97AFE5AA3E4EE5</PackageCertificateThumbprint>
+    <AppxPackageSigningTimestampDigestAlgorithm>SHA256</AppxPackageSigningTimestampDigestAlgorithm>
+    <AppxAutoIncrementPackageRevision>True</AppxAutoIncrementPackageRevision>
+    <GenerateTestArtifacts>False</GenerateTestArtifacts>
+    <AppxBundle>Never</AppxBundle>
+    <HoursBetweenUpdateChecks>0</HoursBetweenUpdateChecks>
   </PropertyGroup>
 </Project>
