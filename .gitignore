@@ -70,3 +70,5 @@ x86/
 # Publish Web Output
 *.[Pp]ublish.xml
 .github/upgrades
+DukeBox/AppPackages
+DukeBox/DukeBox_TemporaryKey.pfx
