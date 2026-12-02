@@ -13,6 +13,7 @@ using System.Linq;
 using System.Reactive.Linq;
 using System.Security.Cryptography.X509Certificates;
 using System.Threading.Tasks;
+using static DukeBox.model.MediaFilter;
 
 namespace DukeBox.view.viewmodel;
 
@@ -58,6 +59,17 @@ public class ServerPageViewModel: IMediaListSource {
     public ReactiveProperty<bool> TypePhotoChecked { get; } = new(true);
     public ReadOnlyReactiveProperty<IList<MediaFilter.MediaType>?> TypeFilterParam { get; }
 
+    public ReactiveProperty<DateType> DateTarget { get; } = new(DateType.CreationDate);
+    public ReactiveProperty<bool> StartDateEnabled { get; } = new(false);
+    public ReactiveProperty<bool> EndDateEnabled { get; } = new(false);
+    public ReactiveProperty<DateTimeOffset> StartDate { get; } = new(DateTimeOffset.Now-TimeSpan.FromDays(30));
+    public ReactiveProperty<DateTimeOffset> EndDate { get; } = new(DateTimeOffset.Now);
+    public ReadOnlyReactiveProperty<bool> IsDateRangeActive { get; }
+    public ReadOnlyReactiveProperty<bool> IsDateRangeInactive { get; }
+    public ReadOnlyReactiveProperty<string> DateRangeLabel { get; }
+
+    public ReactiveProperty<string> SearchText { get; } = new(string.Empty);
+
     public ReadOnlyReactiveProperty<IMediaFilter> Filter { get; }
 
 
@@ -102,6 +114,17 @@ public class ServerPageViewModel: IMediaListSource {
 
         CategoryList = [CategoryEntry.ALL, CategoryEntry.DEFAULT, .. _dBService.CategoryStore.Enumerable()];
 
+        IsDateRangeActive = Observable.CombineLatest(StartDateEnabled, EndDateEnabled, (s, e) => s || e).ToReadOnlyReactiveProperty();
+        IsDateRangeInactive = IsDateRangeActive.Select(v => !v).ToReadOnlyReactiveProperty();
+        DateRangeLabel = Observable.CombineLatest(
+            StartDateEnabled, StartDate, EndDateEnabled, EndDate,
+            (startEnabled, start, endEnabled, end) => {
+                if (!startEnabled && !endEnabled) return "Date Range";
+                var s = startEnabled ? start.ToString("yyyy/MM/dd") : "";
+                var e = endEnabled ? end.ToString("yyyy/MM/dd") : "";
+                return $"{s} ~ {e}";
+            }).ToReadOnlyReactiveProperty<string>();
+
         List<ReactiveProperty<bool>> ratings = [Rating1Checked, Rating2Checked, Rating3Checked, Rating4Checked, Rating5Checked];
         RatingFilterParam = Observable.CombineLatest(ratings, s => {
             if (s.All(it => it) || s.All(it => !it)) {
@@ -130,7 +153,8 @@ public class ServerPageViewModel: IMediaListSource {
         }).DistinctUntilChanged().ToReadOnlyReactiveProperty();
 
         Filter = Observable.CombineLatest(SelectedCategory, RatingFilterEnabled, RatingFilterParam, MarkFilterEnabled, MarkFilterParam, TypeFilterEnabled, TypeFilterParam,
-             (category, ratingEnabled, ratingParam, markEnabled, markParam, typeEnabled, typeParam) => {
+                SearchText, StartDateEnabled, StartDate, EndDateEnabled, EndDate,
+             (category, ratingEnabled, ratingParam, markEnabled, markParam, typeEnabled, typeParam, searchText, startDateEnabled, startDate, endDateEnabled, endDate) => {
                  //if (category.Id == CategoryEntry.ALL.Id && !ratingEnabled && !markEnabled && !typeEnabled) {
                  //    return MediaFilter.Empty;
                  //}
@@ -146,6 +170,17 @@ public class ServerPageViewModel: IMediaListSource {
                  }
                  if (typeEnabled && typeParam != null) {
                      filter.TargetTypes = typeParam;
+                 }
+                 if (!string.IsNullOrEmpty(searchText)) {
+                     filter.SearchText = searchText;
+                 }
+                 if (startDateEnabled) {
+                     filter.StartDateEnabled = true;
+                     filter.StartDate = startDate;
+                 }
+                 if (endDateEnabled) {
+                     filter.EndDateEnabled = true;
+                     filter.EndDate = endDate;
                  }
                  return filter as IMediaFilter;
              }).DistinctUntilChanged().ToReadOnlyReactiveProperty<IMediaFilter>();

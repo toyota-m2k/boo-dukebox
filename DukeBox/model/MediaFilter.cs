@@ -48,9 +48,11 @@ public class MediaFilter : IMediaFilter {
         return DateTimeOffset.FromUnixTimeMilliseconds(date);
     }
 
+    public string SearchText = string.Empty;
+
     public DateType DateTarget = DateType.CreationDate;
-    public bool EnableStartDate = false;
-    public bool EnableEndDate = false;
+    public bool StartDateEnabled = false;
+    public bool EndDateEnabled = false;
     public DateTimeOffset StartDate = DateTimeOffset.MinValue;
     public DateTimeOffset EndDate = DateTimeOffset.MaxValue;
 
@@ -85,15 +87,20 @@ public class MediaFilter : IMediaFilter {
                 }
             }
         }
-        if (EnableStartDate) {
+        if (StartDateEnabled) {
             var date = DateOf(item, DateTarget);
             if (date < StartDate) {
                 return false;
             }
         }
-        if (EnableEndDate) {
+        if (EndDateEnabled) {
             var date = DateOf(item, DateTarget);
             if (date > EndDate) {
+                return false;
+            }
+        }
+        if (!string.IsNullOrEmpty(SearchText)) {
+            if (!item.Name.Contains(SearchText, StringComparison.OrdinalIgnoreCase) && !item.Label.Contains(SearchText, StringComparison.OrdinalIgnoreCase)) {
                 return false;
             }
         }
@@ -101,7 +108,7 @@ public class MediaFilter : IMediaFilter {
     }
 
     public bool IsEmpty =>
-        Category < 0 && Ratings == null && Marks == null && TargetTypes == null && !EnableStartDate && !EnableEndDate;
+        Category < 0 && Ratings == null && Marks == null && TargetTypes == null && !StartDateEnabled && !EndDateEnabled && string.IsNullOrEmpty(SearchText);
 
     class EmptyFilter : IMediaFilter {
         public bool IsEmpty => true;
@@ -127,13 +134,14 @@ public class MediaFilter : IMediaFilter {
         if (a.IsEmpty && b.IsEmpty) return true;
         if (a is MediaFilter ma && b is MediaFilter mb) {
             if (ma.Category != mb.Category) return false;
-            if (ma.EnableStartDate != mb.EnableStartDate) return false;
-            if (ma.EnableEndDate != mb.EnableEndDate) return false;
-            if (ma.EnableStartDate && ma.StartDate != mb.StartDate) return false;
-            if (ma.EnableEndDate && ma.EndDate != mb.EndDate) return false;
+            if (ma.StartDateEnabled != mb.StartDateEnabled) return false;
+            if (ma.EndDateEnabled != mb.EndDateEnabled) return false;
+            if (ma.StartDateEnabled && ma.StartDate != mb.StartDate) return false;
+            if (ma.EndDateEnabled && ma.EndDate != mb.EndDate) return false;
             if (!IsEqualList(ma.Ratings, mb.Ratings)) return false;
             if (!IsEqualList(ma.Marks, mb.Marks)) return false;
             if (!IsEqualList(ma.TargetTypes, mb.TargetTypes)) return false;
+            if (string.Compare(ma.SearchText, mb.SearchText, StringComparison.OrdinalIgnoreCase)!=0) return false;
             return true;
         }
         return false;

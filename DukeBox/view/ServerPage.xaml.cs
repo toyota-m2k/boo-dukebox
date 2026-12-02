@@ -80,4 +80,9 @@ public sealed partial class ServerPage : Page, INavigationAware {
     public void OnPageLeaving() {
         ViewModel.GetDisplayedItemsProc = null;
     }
+
+    private async void OnDateRangeClick(object sender, Microsoft.UI.Xaml.RoutedEventArgs e) {
+        await DateRangeDialog.Show(App.GetService<DI.contract.IDialogService>(), ViewModel);
+
+    }
 }
