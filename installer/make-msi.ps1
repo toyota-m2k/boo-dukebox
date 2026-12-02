@@ -79,7 +79,7 @@ if (-not (Test-Path (Join-Path $publishDir 'DukeBox.exe'))) {
 
 # ---- MSI 作成 ----
 $arch = @{ x64 = 'x64'; x86 = 'x86'; ARM64 = 'arm64' }[$Platform]
-$msi  = Join-Path $outRoot "DukeBox-$Version-$rid.msi"
+$msi  = Join-Path $outRoot "DukeBox-$Version-$Platform.msi"
 
 Write-Host "`n=== wix build ==="
 Invoke-Checked {
