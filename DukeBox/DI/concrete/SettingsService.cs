@@ -1,4 +1,5 @@
 ﻿using DukeBox.DI.contract;
+using io.github.toyota32k.BooLib.Media;
 using System;
 
 namespace DukeBox.DI.concrete; 
@@ -18,6 +19,8 @@ public class SettingsService : ISettingsService {
         set => DBService.KVStore[KEY_SCAN_INTERVAL] = value.ToString();
     }
 
+    #region FFMpeg
+
     static readonly string KEY_USE_FFMPEG = "UseFFMpeg";
 
     public bool UseFFMpeg { 
@@ -34,6 +37,43 @@ public class SettingsService : ISettingsService {
         get => DBService.KVStore[KEY_WORKING_PATH] ?? string.Empty; 
         set => DBService.KVStore[KEY_WORKING_PATH] = value;
     }
+
+    #endregion
+
+    #region Converter
+
+    private readonly string KEY_MAX_LENGTH_IN_PIXEL = "MaxLengthInPixel";
+    public int MaxLengthInPixel {
+        get => int.TryParse(DBService.KVStore[KEY_MAX_LENGTH_IN_PIXEL], out var length) ? length: 1440;
+        set => DBService.KVStore[KEY_MAX_LENGTH_IN_PIXEL] = value.ToString();
+    }
+    private readonly string KEY_MAX_FRAME_RATE = "MaxFrameRate";
+    public int MaxFrameRate {
+        get => int.TryParse(DBService.KVStore[KEY_MAX_FRAME_RATE], out var rate) ? rate : 30;
+        set => DBService.KVStore[KEY_MAX_FRAME_RATE] = value.ToString();
+    }
+    private readonly string KEY_MAX_BIT_RATE = "MaxBitRate";
+    public uint MaxBitRate {
+        get => uint.TryParse(DBService.KVStore[KEY_MAX_BIT_RATE], out var rate) ? rate : 2000_000;
+        set => DBService.KVStore[KEY_MAX_BIT_RATE] = value.ToString();
+    }
+
+    private readonly string KEY_CRF = "CRF";
+    public int CRF {
+        get => int.TryParse(DBService.KVStore[KEY_CRF], out var value) ? value : 23;
+        set => DBService.KVStore[KEY_CRF] = value.ToString();
+    }
+    private readonly string KEY_OUTPUT_VIDEO_CODEC = "OutputVideoCodec";
+    public VideoCodecOption OutputVideoCodec {
+        get => int.TryParse(DBService.KVStore[KEY_OUTPUT_VIDEO_CODEC], out var codec) ? (VideoCodecOption)codec : VideoCodecOption.NoChange;
+        set => DBService.KVStore[KEY_OUTPUT_VIDEO_CODEC] = ((int)value).ToString();
+    }
+
+    #endregion
+
+
+
+
     static readonly string KEY_CONVERTED_SOURCE_PATH = "ConvertedSourcePath";
     public string ConvertedSourcePath { 
         get => DBService.KVStore[KEY_CONVERTED_SOURCE_PATH] ?? string.Empty; 

@@ -27,6 +27,7 @@ public interface IAppConfigService {
     string DBPath { get; }
     string SettingsName { get; }
     string SettingsPath { get; }
+    string ConvertedDataPath { get; }
     bool IsMSIX { get; }
 
     bool NeedsConfirmOnExit { get; set; }

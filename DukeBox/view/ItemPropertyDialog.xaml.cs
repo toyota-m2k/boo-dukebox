@@ -1,21 +1,11 @@
 using DukeBox.DI.contract;
 using DukeBox.model;
-using Microsoft.UI.Xaml;
+using io.github.toyota32k.BooLib.Media;
+using io.github.toyota32k.BooLib.Utils;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Controls.Primitives;
-using Microsoft.UI.Xaml.Data;
-using Microsoft.UI.Xaml.Input;
-using Microsoft.UI.Xaml.Media;
-using Microsoft.UI.Xaml.Navigation;
 using Reactive.Bindings;
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Runtime.InteropServices.WindowsRuntime;
 using System.Threading.Tasks;
-using Windows.Foundation;
-using Windows.Foundation.Collections;
 
 // To learn more about WinUI, the WinUI project structure,
 // and more about our project templates, see: http://aka.ms/winui-project-info.
@@ -27,14 +17,27 @@ public sealed partial class ItemPropertyDialog : ContentDialog {
         public ReactiveProperty<string> Name { get; } = new("");
         public ReactiveProperty<int> Rating { get; } = new(3);
         public ReactiveProperty<int> Mark { get; } = new(0);
+        public ReactiveCommand AnalyzeCommand { get; } = new();
+        private IMediaFile? _mediaFile;
+        private IAnalysis? _analysis;
+        public ReactiveProperty<bool> CanAnalyze { get; } = new(false);
+        public ReactiveProperty<bool> ShowAnalysisView { get; } = new(false);
+
 
         public void InitByItem(IMediaFile file) {
+            _mediaFile = file;
             Name.Value = file.Name;
             Rating.Value = file.ComplementalRating;
             Mark.Value = file.Mark;
+            CanAnalyze.Value = file.BooMediaType switch {
+                "a" or "v" => true,
+                _ => false
+            };
         }
 
-        public void UpdateItem(IMediaFile file, IDBService dbService) {
+        public void UpdateItem(IDBService dbService) {
+            var file = _mediaFile;
+            if (file == null) return;
             var name = !string.IsNullOrEmpty(Name.Value) && Name.Value != file.Name ? Name.Value : null;
             var rating = Rating.Value != file.ComplementalRating ? Rating.Value : (int?)null;
             var mark = Mark.Value != file.Mark ? Mark.Value : (int?)null;
@@ -46,6 +49,18 @@ public sealed partial class ItemPropertyDialog : ContentDialog {
                 store.Update(file, name: name, rating: rating, mark: mark);
                 return true;
             });
+        }
+        public ItemPropertyDialogViewModel() {
+        }
+
+        public async Task<IAnalysis?> Analyze() {
+            if (_mediaFile==null) {
+                return null;
+            }
+            if (_analysis == null) {
+                _analysis = await MediaProcessor.SharedInstance.AnalyzeAsync(_mediaFile.Path);
+            }
+            return _analysis;
         }
     }
 
@@ -62,6 +77,21 @@ public sealed partial class ItemPropertyDialog : ContentDialog {
     public ItemPropertyDialog(IMediaFile file) {
         ViewModel.InitByItem(file);
         InitializeComponent();
+
+        ViewModel.AnalyzeCommand.Subscribe(async () => {
+            if (ViewModel.ShowAnalysisView.Value) {
+                ViewModel.ShowAnalysisView.Value = false;
+            }
+            else {
+                ViewModel.ShowAnalysisView.Value = true;
+                var analysis = await ViewModel.Analyze();
+                AnalysisView.Analysis = analysis;
+            }
+        });
+
+        if (ViewModel.CanAnalyze.Value) {
+            ViewModel.AnalyzeCommand.Execute();
+        }
     }
 
     public static async Task EditItemProps(IDialogService dlgService, IDBService dbService, IMediaFile file) {
@@ -69,9 +99,21 @@ public sealed partial class ItemPropertyDialog : ContentDialog {
         await dlgService.Builder(dlg)
             .Title("Property")
             .CloseButton("Cancel", isDefault: false, onClick: null)
-            .PrimaryButton("OK", isDefault: true, onClick: () => {
-                dlg.ViewModel.UpdateItem(file, dbService);
+            .PrimaryButton("OK", isDefault: true, onClick: (s,e) => {
+                dlg.ViewModel.UpdateItem(dbService);
+            })
+            .Apply((builder) => {
+                if (dlg.ViewModel.CanAnalyze.Value) {
+                    builder
+                    .SecondaryButton("Convert", isDefault: false, onClick: (s,e) => {
+                        dlgService.DispatcherQueue?.TryEnqueue(async () => {
+                            await ConvertItemDialog.ConvertItem(dlgService, file);
+                        });
+                    });
+                }
             })
             .ShowAsync();
     }
+
+
 }

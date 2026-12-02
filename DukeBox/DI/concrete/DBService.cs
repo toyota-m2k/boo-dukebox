@@ -25,7 +25,7 @@ public class DBService : IDBService {
     public IMutableSourceDirectoryStore MutableSourceDirectoryStore;
     public ISourceDirectoryStore SourceDirectoryStore => MutableSourceDirectoryStore;
     public string ConvertedSourcePath { get; set; } = string.Empty;
-    private string ActConvertedSourcePath => string.IsNullOrEmpty(ConvertedSourcePath) ? Path.Combine(ConfigService.AppDataPath, "Conv") : ConvertedSourcePath;
+    private string ActConvertedSourcePath => string.IsNullOrEmpty(ConvertedSourcePath) ? ConfigService.ConvertedDataPath : ConvertedSourcePath;
 
     public DBService(IAppConfigService configService, IMainThreadService mainThreadService) {
         this.ConfigService = configService;

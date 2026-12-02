@@ -55,6 +55,7 @@ namespace DukeBox {
                 .AddSingleton<MainWindowViewModel>()
                 .AddSingleton<EntryPageViewModel>()
                 .AddSingleton<ServerPageViewModel>()
+                .AddTransient<MediaConvertViewModel>()
                 ;
 
             Services = services.BuildServiceProvider();

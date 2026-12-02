@@ -1,15 +1,17 @@
-﻿using Microsoft.UI.Xaml.Controls;
+﻿using Microsoft.UI.Dispatching;
+using Microsoft.UI.Xaml.Controls;
 using System;
 using System.Threading.Tasks;
+using Windows.Foundation;
 
 namespace DukeBox.DI.contract;
 
 public interface IDialogBuilder {
     IDialogBuilder Content(object content);
     IDialogBuilder Title(string title);
-    IDialogBuilder PrimaryButton(string text, bool isDefault, Action? onClick);
-    IDialogBuilder SecondaryButton(string text, bool isDefault, Action? onClick);
-    IDialogBuilder CloseButton(string text, bool isDefault, Action? onClick);
+    IDialogBuilder PrimaryButton(string text, bool isDefault, TypedEventHandler<ContentDialog, ContentDialogButtonClickEventArgs>? onClick);
+    IDialogBuilder SecondaryButton(string text, bool isDefault, TypedEventHandler<ContentDialog, ContentDialogButtonClickEventArgs>? onClick);
+    IDialogBuilder CloseButton(string text, bool isDefault, TypedEventHandler<ContentDialog, ContentDialogButtonClickEventArgs>? onClick);
     IDialogBuilder OnClose(Action? onClose);
     IDialogBuilder Customize(Action<ContentDialog> customize);
 
@@ -38,5 +40,7 @@ public interface IDialogService {
     Task<bool> ShowYesNo(string title, string message, bool yesAsDefault = true);
 
     Task<string?> ShowInputText(string title, string message="", string defaultText = "", string placeholder = "", bool acceptEmptyString=false);
+
+    DispatcherQueue? DispatcherQueue { get; }
 
 }

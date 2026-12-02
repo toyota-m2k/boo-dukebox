@@ -39,6 +39,15 @@ internal class AppConfigService : IAppConfigService {
             }
         }
     }
+    public string ConvertedDataPath {
+        get {
+            var path = Path.Combine(AppDataPath, "Conv");
+            if (!Directory.Exists(path)) {
+                Directory.CreateDirectory(path);
+            }
+            return path;
+        }
+    }
 
     public string DBName => $"{AppName}.db";
     public string DBPath => Path.Combine(AppDataPath, DBName);

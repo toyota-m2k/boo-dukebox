@@ -212,7 +212,7 @@ public class FileEntryList : IMutableMediaFileStore {
     }
 
     public static string GetConvertedFilePath(string convertedSourcePath, IMediaFile entry) {
-        return Path.Combine(convertedSourcePath, $"{entry.Id}");
+        return Path.Combine(convertedSourcePath, $"{entry.Id}.mp4");
     }
 
     //public void Remove(IMediaFile entry) {

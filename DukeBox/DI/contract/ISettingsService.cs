@@ -1,4 +1,5 @@
-﻿using System;
+﻿using io.github.toyota32k.BooLib.Media;
+using System;
 
 namespace DukeBox.DI.contract; 
 public interface ISettingsService {
@@ -9,6 +10,13 @@ public interface ISettingsService {
     bool UseFFMpeg { get; set; }
     string FFMpegPath { get; set; }
     string WorkingPath { get; set; }
+
+    // Converter
+    int MaxLengthInPixel { get; set; }
+    int MaxFrameRate { get; set; }
+    uint MaxBitRate { get; set; }
+    int CRF { get; set; }
+    VideoCodecOption OutputVideoCodec { get; set; }
 
     // Converted Source
     bool AutoStartServer { get; set; }

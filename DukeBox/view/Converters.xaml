@@ -23,4 +23,6 @@
     <common:MediaTypeToGlyphConverter x:Key="MediaTypeToGlyphConverter"/>
     <common:RatingToGeometryConverter x:Key="RatingToGeometryConverter"/>
     <common:MarkToGlyphConverter x:Key="MarkToGlyphConverter"/>
+    <common:EnumIndexConverter x:Key="EnumIndexConverter"/>
+    <common:IntDoubleConverter x:Key="IntDoubleConverter"/>
 </ResourceDictionary>
