@@ -14,7 +14,7 @@ namespace DukeBox.view;
 /// <summary>
 /// An empty page that can be used on its own or navigated to within a Frame.
 /// </summary>
-public sealed partial class ServerPage : Page, INavigationAware {
+public sealed partial class ServerPage : Page, INavigationAware, IMediaListSource {
     public ServerPageViewModel ViewModel { get; } = App.GetService<ServerPageViewModel>();
 
     public ServerPage() {
@@ -65,20 +65,39 @@ public sealed partial class ServerPage : Page, INavigationAware {
         _ = ViewModel.EditItemProps(e.DataItem as IMediaFile);
     }
 
-    private IList<IMediaFile> GetDisplayedList(bool onlySelected) {
-        if (onlySelected) {
-            return tableView.SelectedItems.OfType<IMediaFile>().ToList();
-        } else {
-            return tableView.Items.OfType<IMediaFile>().ToList();
+    IList<IMediaFile> IMediaListSource.GetMediaList(MediaListMode mode) {
+        switch (mode) {
+            case MediaListMode.SELECTED:
+                return tableView.SelectedItems.OfType<IMediaFile>().ToList();
+            case MediaListMode.LISTED:
+                return tableView.Items.OfType<IMediaFile>().ToList();
+            case MediaListMode.ALL:
+            default:
+                return ViewModel.MediaFiles;
+        }
+    }
+    IMediaFile? IMediaListSource.CurrentItem {
+        get {
+            return App.GetService<IMainThreadService>().Run(() => {
+                return tableView.SelectedItem as IMediaFile;
+            });
+        }
+        set {
+            if (value != null) {
+                DispatcherQueue.TryEnqueue(() => {
+                    tableView.SelectedItem = value;
+                    tableView.ScrollIntoView(value);
+                });
+            }
         }
     }
 
     public void OnPageActivated() {
-        ViewModel.GetDisplayedItemsProc = GetDisplayedList;
+        ViewModel.DisplayedMediaListSource = this;
     }
 
     public void OnPageLeaving() {
-        ViewModel.GetDisplayedItemsProc = null;
+        ViewModel.DisplayedMediaListSource = null;  // WeakReferenceにしているけど、確実にクリア
     }
 
     private async void OnDateRangeClick(object sender, Microsoft.UI.Xaml.RoutedEventArgs e) {

@@ -13,6 +13,7 @@ public enum MediaListMode {
 
 public interface IMediaListSource {
     IList<IMediaFile> GetMediaList(MediaListMode mode);
+    IMediaFile? CurrentItem { get; set; }
 }
 
 public interface IHttpService {

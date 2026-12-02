@@ -520,8 +520,8 @@ public class HttpService : IHttpService {
                         process: request => {
                             //Source?.StandardOutput("BooServer: cmd=current (get)");
                             Logger.Debug("Current (Get)");
-                            // ToDo
-                            var id = 0; // Source.CurrentId ?? "";
+                            var item = _mediaListSource.CurrentItem;
+                            var id = item?.Id ?? 0;
                             var dic = new Dictionary<string, object>() {
                                 { "cmd", "current"},
                                 { "id", $"{id}" },
@@ -540,12 +540,22 @@ public class HttpService : IHttpService {
                             if (json == null) {
                                 return HttpErrorResponse.BadRequest(request);
                             }
-                            var id = json.GetStringOrNull("id");
-                            if (id == null) {
+                            var idString = json.GetStringOrNull("id");
+                            if (idString == null) {
                                 return HttpErrorResponse.BadRequest(request);
                             }
-                            // ToDo
-                            // Source.CurrentId = id;
+                            long id = -1;
+                            try {
+                                id = Convert.ToInt64(idString);
+                            } catch(Exception) {
+                                return HttpErrorResponse.BadRequest(request);
+                            }
+
+                            var item = _mediaListSource.GetMediaList(MediaListMode.ALL).FirstOrDefault(it=>it.Id==id);
+                            if (item==null) {
+                                return HttpErrorResponse.NotFound(request);
+                            }
+                            _mediaListSource.CurrentItem = item;
                             return TextHttpResponse.FromJson(request, new Dictionary<string, object>() {
                                 { "cmd", "current" },
                                 { "id", $"{id}" },
@@ -709,6 +719,10 @@ public class HttpService : IHttpService {
     class MediaListSourceWrapper : IMediaListSource {
         private IDBService _dbService;
         public IMediaListSource? ExternalMediaListSource = null;
+        public IMediaFile? CurrentItem {
+            get => ExternalMediaListSource?.CurrentItem;
+            set => ExternalMediaListSource?.CurrentItem = value;
+        }
         public MediaListSourceWrapper(IDBService dbService) {
             _dbService = dbService;
         }

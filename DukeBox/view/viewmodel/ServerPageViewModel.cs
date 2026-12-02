@@ -77,19 +77,25 @@ public class ServerPageViewModel: IMediaListSource {
 
     #region Media File List
 
-    public Func<bool, IList<IMediaFile>>? GetDisplayedItemsProc;
+    //public Func<bool, IList<IMediaFile>>? GetDisplayedItemsProc;
+    private WeakReference<IMediaListSource>? _displayedMediaListSource = null;
+    public IMediaListSource? DisplayedMediaListSource {
+        get => _displayedMediaListSource?.GetValue();
+        set {
+            _displayedMediaListSource = null;
+            if (value != null) {
+                _displayedMediaListSource = new (value);
+            }
+        }
+    }
 
     public ObservableCollection<IMediaFile> MediaFiles => _listingFileService.MediaFiles;
     public IList<IMediaFile> GetMediaList(MediaListMode mode) {
-        switch (mode) {
-            default:
-            case MediaListMode.ALL:
-                return MediaFiles;
-            case MediaListMode.LISTED:
-                return GetDisplayedItemsProc?.Invoke(false) ?? MediaFiles;
-            case MediaListMode.SELECTED:
-                return GetDisplayedItemsProc?.Invoke(true) ?? MediaFiles;
-        }
+        return DisplayedMediaListSource?.GetMediaList(mode) ?? MediaFiles;
+    }
+    IMediaFile? IMediaListSource.CurrentItem {
+        get => DisplayedMediaListSource?.CurrentItem;
+        set => DisplayedMediaListSource?.CurrentItem = value;
     }
 
 
