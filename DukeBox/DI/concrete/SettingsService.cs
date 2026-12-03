@@ -1,15 +1,17 @@
 ﻿using DukeBox.DI.contract;
 using io.github.toyota32k.BooLib.Media;
+using io.github.toyota32k.BooLib.Media.ffmpeg;
 using System;
 
 namespace DukeBox.DI.concrete; 
-public class SettingsService : ISettingsService {
+public class SettingsService : ISettingsService, IGGConfigSource {
     private readonly IAppConfigService AppConfigService;
     private readonly IDBService DBService;
 
     public SettingsService(IDBService dBService, IAppConfigService appConfigService) {
         DBService = dBService;  
         AppConfigService = appConfigService;
+        GGConfig.Source = this;
     }
 
     static readonly string KEY_SCAN_INTERVAL = "ScanInterval";
@@ -27,6 +29,19 @@ public class SettingsService : ISettingsService {
         get => DBService.KVStore[KEY_USE_FFMPEG] == "true"; 
         set => DBService.KVStore[KEY_USE_FFMPEG] = value ? "true" : "false";
     }
+
+    //static readonly string KEY_FFMPEG_ENCODER_VENDER = "FFMpegEncoderVender";
+    //public EncoderVender FFMpegEncoderVender {
+    //    get => int.TryParse(DBService.KVStore[KEY_FFMPEG_ENCODER_VENDER], out var vender) ? (EncoderVender)vender : EncoderVender.Software;   
+    //    set => DBService.KVStore[KEY_FFMPEG_ENCODER_VENDER] = ((int)value).ToString();
+    //}
+
+    //static readonly string KEY_PREFER_HARDWARE_ENCODER = "PreferHWEncoder";
+    //public bool PreferHardwareEncoder {
+    //    get => DBService.KVStore[KEY_PREFER_HARDWARE_ENCODER] == "true";
+    //    set => DBService.KVStore[KEY_PREFER_HARDWARE_ENCODER] = value ? "true" : "false";
+    //}
+
     static readonly string KEY_FFMPEG_PATH = "FFMpegPath";
     public string FFMpegPath { 
         get => DBService.KVStore[KEY_FFMPEG_PATH] ?? string.Empty; 

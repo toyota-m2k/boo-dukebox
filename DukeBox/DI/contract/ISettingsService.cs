@@ -1,4 +1,5 @@
 ﻿using io.github.toyota32k.BooLib.Media;
+using io.github.toyota32k.BooLib.Media.ffmpeg;
 using System;
 
 namespace DukeBox.DI.contract; 
@@ -8,6 +9,8 @@ public interface ISettingsService {
 
     // FFMpeg
     bool UseFFMpeg { get; set; }
+    //EncoderVender FFMpegEncoderVender { get; set; }
+    //bool PreferHardwareEncoder { get; set; }
     string FFMpegPath { get; set; }
     string WorkingPath { get; set; }
 

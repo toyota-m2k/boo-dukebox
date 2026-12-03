@@ -97,7 +97,7 @@ public sealed partial class ServerPage : Page, INavigationAware, IMediaListSourc
 
     public void OnPageActivated() {
         ViewModel.DisplayedMediaListSource = this;
-        _ = FastStartDialog.ShowForCheckAndConvertAsync();
+        //_ = FastStartDialog.ShowForCheckAndConvertAsync();
     }
 
     public void OnPageLeaving() {
