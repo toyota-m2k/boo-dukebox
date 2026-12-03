@@ -1,6 +1,7 @@
 ﻿using DukeBox.DI.contract;
 using DukeBox.model;
 using DukeBox.scanner;
+using io.github.toyota32k.BooLib.Media.builtin;
 using io.github.toyota32k.BooLib.Utils;
 using Reactive.Bindings;
 using System;
@@ -11,6 +12,7 @@ using System.Linq;
 using System.Reactive.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using static io.github.toyota32k.BooLib.Media.MediaProcessor;
 
 namespace DukeBox.DI.concrete; 
 public class ListingFileService : IListingFileService {
@@ -93,6 +95,7 @@ public class ListingFileService : IListingFileService {
                     if (ct.IsCancellationRequested) { 
                         break;
                     }
+                    var fs = new FastStart { RemoveFreeAtom = false };
                     var (appended, removed) = scanner.Scan();
                     if (appended.Count > 0) {
                         Logger.Info($"{appended.Count} new files found in {scanner.DirectoryPath}");
@@ -101,7 +104,16 @@ public class ListingFileService : IListingFileService {
                                 var meta = await MediaMetaDataRetriever.FromPathAsync(file.FullName);
                                 var duration = meta.Duration.TotalMilliseconds;
                                 var mediaCreationDate = meta.CreationDate;
-                                store.AddOrUpdate(file.FullName, Path.GetFileNameWithoutExtension(file.Name), file.Length, file.Extension, mediaCreationDate, (long)Math.Round(duration), category: scanner.Category);
+                                var item = store.AddOrUpdate(file.FullName, Path.GetFileNameWithoutExtension(file.Name), file.Length, file.Extension, mediaCreationDate, (long)Math.Round(duration), category: scanner.Category);
+                                if (duration > 0) {
+                                    // MediaFile 
+                                    using var stream = File.OpenRead(file.FullName);
+                                    var output = new OutputStreamFactory(DBService.GetConvertedFilePath(item));
+                                    if (await fs.Process(stream, output)) {
+                                        Logger.Debug("FastStart processed: " + item.Name);
+                                        store.Update(item, converted: true);
+                                    }
+                                }
                                 return true;    // updated
                             });
                             if (ct.IsCancellationRequested) {
