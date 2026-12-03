@@ -16,7 +16,7 @@ using System.Threading.Tasks;
 namespace DukeBox.view.viewmodel;
 
 public class EntryPageViewModel {
-    public UtLog Logger = new UtLog("EntryPage");
+    private readonly UtLog Logger = new UtLog("EntryPageViewModel");
 
     #region Media Source / Scanner
     public ReactiveProperty<long> ScanIntervalMs { get; } = new(0);
@@ -30,6 +30,7 @@ public class EntryPageViewModel {
     public ReactiveCommand RemoveChannelCommand { get; } = new();
     public ReactiveCommand AddPathCommand { get; } = new();
     public ReactiveCommand RemovePathCommand { get; } = new();
+    public ReactiveCommand SetupFFMpegPathCommand { get; } = new();
 
 
     #endregion
@@ -167,6 +168,7 @@ public class EntryPageViewModel {
         RemoveChannelCommand.Subscribe(RemoveChannel);
         AddPathCommand.Subscribe(AddPath);
         RemovePathCommand.Subscribe(RemovePath);
+        SetupFFMpegPathCommand.Subscribe(SetupFFMpegPath);
 
         BrowsePfxFileCommand.Subscribe(BrowsePfxFile);
         GeneratePfxFileCommand.Subscribe(GeneratePfxFile);
@@ -356,6 +358,13 @@ public class EntryPageViewModel {
                 }
                 _dirty = true;
             });
+        }
+    }
+
+    private async void SetupFFMpegPath() {
+        var path = await FFMpegPathDialog.ShowAsync(_dialogService, App.MainWindow, _settingsService.FFMpegPath);
+        if (path != null) {
+            _settingsService.FFMpegPath = path;
         }
     }
 

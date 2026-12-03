@@ -21,7 +21,7 @@ public class MediaMetaDataRetriever {
     private MediaMetaDataRetriever() {
 
     }
-    public static UtLog Logger => FileScanner.Logger;
+    private static readonly UtLog Logger = new UtLog(typeof(MediaMetaDataRetriever));
     public static bool PreferFFMpeg { get; set; } = true;
     private const string PROP_DURATION = "System.Media.Duration";   // ulong (100ns 単位)
     private const string PROP_DATE_TAKEN = "System.Photo.DateTaken";
@@ -56,7 +56,7 @@ public class MediaMetaDataRetriever {
             };
         }
         catch (Exception e) {
-            FileScanner.Logger.Error(e, $"failed to resolve media date: {path}");
+            Logger.Error(e, $"failed to resolve media date: {path}");
             return MediaMetaDataRetriever.Empty;
         }
     }
@@ -158,7 +158,7 @@ public class MediaMetaDataRetriever {
             return GGAnalyzer.Analyze(path);
         }
         catch (Exception e) {
-            FileScanner.Logger.Error(e, $"ffprobe failed: {path}");
+            Logger.Error(e, $"ffprobe failed: {path}");
             return null;
         }
     }

@@ -20,7 +20,7 @@ public sealed partial class ConvertItemDialog : ContentDialog {
     public ConvertItemDialog(IMediaFile file) {
         ConvertModel = App.GetService<MediaConvertViewModel>();
         InitializeComponent();
-        ConvertModel.SourceName.Value = file.Name;
+        ConvertModel.SourceFile.Value = file;
         ConvertModel.IsConverting.Subscribe(isConverting => {
             IsPrimaryButtonEnabled = !isConverting;
         });
@@ -34,8 +34,30 @@ public sealed partial class ConvertItemDialog : ContentDialog {
         ConvertModel.UseFFMpeg.Subscribe(async it => {
             var proc = new MediaProcessor(it);
             ConvertModel.SourceInfo.Value = await proc.AnalyzeAsync(file.Path);
+            if (file.Converted) {
+                ConvertModel.DestinationInfo.Value = await proc.AnalyzeAsync(ConvertModel.ConvertedFilePath);
+            }
         });
-     }
+        PrimaryButtonText = "Convert";
+        CloseButtonText = "Cancel";
+        DefaultButton = ContentDialogButton.Primary;
+        PrimaryButtonClick += OnPrimaryButtonClick;
+        CloseButtonClick += OnCloseButtonClick;
+    }
+
+    private async void OnPrimaryButtonClick(ContentDialog sender, ContentDialogButtonClickEventArgs args) {
+        args.Cancel = true; // ダイアログは閉じない
+        if (ConvertModel.IsConverting.Value) return;
+        CloseButtonText = "Cancel";
+        if (await ConvertModel.Convert()) {
+            CloseButtonText = "Close";
+            DefaultButton = ContentDialogButton.Close;
+        }
+    }
+    private void OnCloseButtonClick(ContentDialog sender, ContentDialogButtonClickEventArgs args) {
+        ConvertModel.Cancel();
+    }
+
     private void OnBitRateTextSubmitted(ComboBox sender, ComboBoxTextSubmittedEventArgs args) {
         args.Handled = true;
         var model = ConvertModel;
@@ -54,15 +76,6 @@ public sealed partial class ConvertItemDialog : ContentDialog {
         var dlg = new ConvertItemDialog(file);
         await dialogService.Builder(dlg)
             .Title("Transcode")
-            .CloseButton("Cancel", isDefault:false, onClick:(s,e) => {
-                dlg.ConvertModel.Cancel();
-            })
-            .PrimaryButton("Convert", isDefault:true, onClick:async (s,e) => {
-                e.Cancel = true; // ダイアログは閉じない
-                if (await dlg.ConvertModel.Convert(file)) {
-                    dlg.CloseButtonText = "Close";
-                }
-            })
             .ShowAsync();
 
     }

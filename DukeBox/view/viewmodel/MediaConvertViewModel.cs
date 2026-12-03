@@ -49,7 +49,8 @@ public class MediaConvertViewModel {
     public ReactiveProperty<int> MaxFrameRate = new(30);
     public ReactiveProperty<uint> MaxBitRate = new(2_000_000);
 
-    public ReactiveProperty<string> SourceName { get; } = new();
+    public ReactiveProperty<IMediaFile?> SourceFile { get; } = new();
+    public ReadOnlyReactiveProperty<string> SourceName { get; }
     public ReactiveProperty<bool> HasError { get; } = new();
     public ReactiveProperty<IAnalysis?> SourceInfo { get; } = new();
     public ReactiveProperty<IAnalysis?> DestinationInfo { get; } = new();
@@ -88,6 +89,7 @@ public class MediaConvertViewModel {
         _settingsService = settingsService;
         _dialogService = dialogService;
         _dBService = dBService;
+        SourceName = SourceFile.Select(f => f?.Name ?? "").ToReadOnlyReactiveProperty<string>();
         UseFFMpeg.Value = settingsService.UseFFMpeg;
         //MaxLengthInPixel.Value = settingsService.MaxLengthInPixel;
         Resolution.Value = LengthToResolution(settingsService.MaxLengthInPixel);
@@ -100,18 +102,6 @@ public class MediaConvertViewModel {
         SelectedBitRate.Subscribe(item => {
             if (item != null) MaxBitRate.Value = item.Value;
         });
-
-        //SaveSettingsAsDefaultCommand.Subscribe(() => {
-        //    settingsService.UseFFMpeg = UseFFMpeg.Value;
-        //    //settingsService.MaxLengthInPixel = MaxLengthInPixel.Value;
-        //    settingsService.MaxLengthInPixel = MaxLengthInPixel;
-        //    settingsService.CRF = CRF.Value;
-        //    settingsService.MaxFrameRate = MaxFrameRate.Value;
-        //    settingsService.OutputVideoCodec = CodecOption.Value;
-        //    settingsService.Save();
-        //});
-        //HideEditorPanelCommand.Subscribe(() => ShowEditorPanel.Value = false);
-        //ShowEditorPanelCommand.Subscribe(() => ShowEditorPanel.Value = true);
 
         CRFHint = CRF.Select(crf => crf switch {
             0 => "Lossless",
@@ -132,43 +122,14 @@ public class MediaConvertViewModel {
         }).ToReadOnlyReactiveProperty<Brush>();
     }
 
-    /// <summary>
-    /// 設定値の変更通知
-    /// </summary>
-    public IObservable<System.Reactive.Unit> SettingsChanged =>
-        Observable.Merge(
-            UseFFMpeg.Select(_ => System.Reactive.Unit.Default),
-            Resolution.Select(_ => System.Reactive.Unit.Default),
-            CRF.Select(_ => System.Reactive.Unit.Default),
-            MaxFrameRate.Select(_ => System.Reactive.Unit.Default),
-            MaxBitRate.Select(_ => System.Reactive.Unit.Default),
-            AutoBitRate.Select(_ => System.Reactive.Unit.Default),
-            AutoQuality.Select(_ => System.Reactive.Unit.Default),
-            CodecOption.Select(_ => System.Reactive.Unit.Default));
-
-    //public EditConvertSettings ToSettings() {
-    //    return new EditConvertSettings {
-    //        UseFFMpeg = UseFFMpeg.Value,
-    //        MaxLengthInPixel = MaxLengthInPixel,
-    //        CRF = CRF.Value,
-    //        MaxFrameRate = MaxFrameRate.Value,
-    //        MaxBitRate = MaxBitRate.Value,
-    //        AutoBitRate = AutoBitRate.Value,
-    //        AutoQuality = AutoQuality.Value,
-    //        CodecOption = CodecOption.Value,
-    //    };
-    //}
-
-    //public void ApplySettings(EditConvertSettings settings) {
-    //    Resolution.Value = LengthToResolution(settings.MaxLengthInPixel);
-    //    CRF.Value = settings.CRF;
-    //    MaxFrameRate.Value = settings.MaxFrameRate;
-    //    MaxBitRate.Value = settings.MaxBitRate;
-    //    AutoBitRate.Value = settings.AutoBitRate;
-    //    AutoQuality.Value = settings.AutoQuality;
-    //    CodecOption.Value = settings.CodecOption;
-    //}
-
+    public void SaveSettings() {
+        _settingsService.UseFFMpeg = UseFFMpeg.Value;
+        _settingsService.MaxLengthInPixel = MaxLengthInPixel;
+        _settingsService.CRF = CRF.Value;
+        _settingsService.MaxFrameRate = MaxFrameRate.Value;
+        _settingsService.OutputVideoCodec = CodecOption.Value;
+        _settingsService.Save();
+    }
 
     #region Conversion
 
@@ -178,8 +139,16 @@ public class MediaConvertViewModel {
 
     private CancellationTokenSource? _cancellationSource;
 
-    public async Task<bool> Convert(IMediaFile file) {
+    public string ConvertedFilePath => (SourceFile.Value!=null) ? _dBService.GetConvertedFilePath(SourceFile.Value) : string.Empty;
+
+    public async Task<bool> Convert() {
         if (IsConverting.Value || _cancellationSource!=null) {
+            Logger.Error("Convert() called while already converting.");
+            return false;
+        }
+        var file = SourceFile.Value;
+        if (file == null) {
+            Logger.Error("SourceFile is null.");
             return false;
         }
         HasError.Value = false;
@@ -210,6 +179,7 @@ public class MediaConvertViewModel {
                     store.Update(file, converted: true);
                     return true;
                 });
+                SaveSettings();
                 return true;
             }
             else {

@@ -18,7 +18,7 @@ namespace DukeBox {
     /// </summary>
     public partial class App : Application {
         private MainWindow? _window;
-        public static UtLog Logger = new UtLog("DukeBox");
+        private readonly UtLog Logger = new UtLog("App");
 
         private ServiceProvider Services { get; }
 
@@ -79,6 +79,7 @@ namespace DukeBox {
             _window.AppWindow.Closing += AppWindow_Closing;
             UtLog.GlobalLoggerChain.AddLogger(GetService<LogViewModel>());
             GetService<IPageService>().Startup(_window.RootFrame);
+            Logger.Info("AppDataPath = " + GetService<IAppConfigService>().AppDataPath);
         }
 
         private bool closeConfirmed = false;

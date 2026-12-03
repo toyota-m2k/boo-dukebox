@@ -18,7 +18,7 @@ using static DukeBox.model.MediaFilter;
 namespace DukeBox.view.viewmodel;
 
 public class ServerPageViewModel: IMediaListSource {
-    public UtLog Logger = new UtLog("ServerPage");
+    private readonly UtLog Logger = new UtLog("ServerPageViewModel");
     private readonly IHttpService _httpService;
     private readonly IListingFileService _listingFileService;
     private readonly IPageService _pageService;

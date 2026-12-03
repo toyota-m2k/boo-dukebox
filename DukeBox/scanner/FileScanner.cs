@@ -7,7 +7,7 @@ using System.Linq;
 namespace DukeBox.scanner;
 
 public class FileScanner {
-    public static UtLog Logger = new UtLog("Scanner");
+    private static readonly UtLog Logger = new UtLog("FileScanner");
 
     public static readonly HashSet<string> VIDEO_EXTS = new([".mp4",], StringComparer.OrdinalIgnoreCase);
     public static readonly HashSet<string> AUDIO_EXTS = new([".mp3",], StringComparer.OrdinalIgnoreCase);

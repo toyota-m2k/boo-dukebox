@@ -218,13 +218,13 @@
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
             <local:AnalysisView Grid.Row="0" x:Name="AnalysisView"/>
-            <TextBlock Grid.Row="1" Text="ERROR" Foreground="DarkOrange" Visibility="{x:Bind ConvertModel.HasError.Value, Mode=OneWay}"/>
+                <TextBlock Grid.Row="1" Text="Conversion Failed" Foreground="{ThemeResource SystemFillColorCautionBrush}" Visibility="{x:Bind ConvertModel.HasError.Value, Mode=OneWay}"/>
         </Grid>
     </Grid>
-        <Grid Visibility="{x:Bind ConvertModel.IsConverting.Value, Mode=OneWay}" Background="#90000000">
-            <Border Style="{StaticResource CardStyle}">
-                <StackPanel Orientation="Vertical" HorizontalAlignment="Center" VerticalAlignment="Center" Background="White" Padding="20">
-                    <TextBlock Text="Converting" HorizontalAlignment="Left"/>
+        <Grid Visibility="{x:Bind ConvertModel.IsConverting.Value, Mode=OneWay}" Background="{ThemeResource SystemFillColorNeutralBrush}">
+            <Border Style="{StaticResource CardStyle}" Background="{ThemeResource ControlSolidFillColorDefaultBrush}" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <StackPanel Orientation="Vertical" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <TextBlock Text="Converting..." HorizontalAlignment="Left"/>
                     <ProgressBar Width="400" Height="40" IsIndeterminate="False" Value="{x:Bind ConvertModel.Progress.Value, Mode=OneWay}"/>
                     <TextBlock Text="{x:Bind ConvertModel.ProgressMessage.Value, Mode=OneWay}"/>
                 </StackPanel>

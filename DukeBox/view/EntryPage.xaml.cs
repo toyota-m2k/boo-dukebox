@@ -1,5 +1,6 @@
 using DukeBox.DI.contract;
 using DukeBox.view.viewmodel;
+using io.github.toyota32k.BooLib.Utils;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
 
@@ -8,6 +9,7 @@ using Microsoft.UI.Xaml.Navigation;
 
 namespace DukeBox.view; 
 public sealed partial class EntryPage : Page, INavigationAware {
+    private readonly UtLog Logger = new UtLog("EntryPage");
     EntryPageViewModel ViewModel { get; } = App.GetService<EntryPageViewModel>();
     public EntryPage() {
         InitializeComponent();
@@ -15,16 +17,16 @@ public sealed partial class EntryPage : Page, INavigationAware {
 
     // OnNavigatedToより先に呼ばれる。
     public void OnPageActivated() {
-        ViewModel.Logger.Debug("Activated EntryPage.");
+        Logger.Debug("Activated EntryPage.");
         _ = ViewModel.Prepare();
     }
 
     public void OnPageLeaving() {
-        ViewModel.Logger.Debug("Leaving EntryPage.");
+        Logger.Debug("Leaving EntryPage.");
     }
 
     protected override void OnNavigatedTo(NavigationEventArgs e) {
-        ViewModel.Logger.Debug("Navigated to EntryPage.");
+        Logger.Debug("Navigated to EntryPage.");
         if (ViewModel.FirstTime && ViewModel.AutoStartServer.Value) {
             ViewModel.StartServerCommand.Execute();
         }

@@ -631,7 +631,7 @@ public class HttpService : IHttpService {
     }
 
     private bool StartOne(List<Route> routes, int port, X509Certificate2? certificate, string label) {
-        var server = new HttpServer(routes, Logger, certificate);
+        var server = new HttpServer(routes, certificate);
         if (server.Start(port)) {
             _servers.Add(server);
             _serverList.OnNext(_servers.ToList());

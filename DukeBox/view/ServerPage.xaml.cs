@@ -1,6 +1,7 @@
 using DukeBox.DI.contract;
 using DukeBox.model;
 using DukeBox.view.viewmodel;
+using io.github.toyota32k.BooLib.Utils;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml.Controls;
 using System.Collections.Generic;
@@ -15,6 +16,7 @@ namespace DukeBox.view;
 /// An empty page that can be used on its own or navigated to within a Frame.
 /// </summary>
 public sealed partial class ServerPage : Page, INavigationAware, IMediaListSource {
+    private readonly UtLog Logger = new UtLog("ServerPage");
     public ServerPageViewModel ViewModel { get; } = App.GetService<ServerPageViewModel>();
 
     public ServerPage() {
@@ -41,9 +43,9 @@ public sealed partial class ServerPage : Page, INavigationAware, IMediaListSourc
      * 将来、バグが改修されたら、OnCellEditedの処理を復活したい。
      */
     private void OnCellEdited(object sender, WinUI.TableView.TableViewCellEditEndedEventArgs e) {
-        ViewModel.Logger.Debug($"{e.Cell}/{e.Column.Header}");
+        Logger.Debug($"{e.Cell}/{e.Column.Header}");
         if (e.EditAction == WinUI.TableView.TableViewEditAction.Commit) {
-            ViewModel.Logger.Debug("Edit committed");
+            Logger.Debug("Edit committed");
             if (e.DataItem is model.IMediaFile file) {
                 ViewModel.UpdateMediaFile(file);
             }
@@ -51,16 +53,16 @@ public sealed partial class ServerPage : Page, INavigationAware, IMediaListSourc
     }
 
     private void OnCellDoubleTapped(object sender, WinUI.TableView.TableViewCellDoubleTappedEventArgs e) {
-        ViewModel.Logger.Debug($"{e.Cell.Name} - {(e.Item as IMediaFile)?.Name??"null"}");
+        Logger.Debug($"{e.Cell.Name} - {(e.Item as IMediaFile)?.Name??"null"}");
 
     }
 
     private void OnRowDoubleTapped(object sender, WinUI.TableView.TableViewRowDoubleTappedEventArgs e) {
-        ViewModel.Logger.Debug($"ROW: {(e.Item as IMediaFile)?.Name ?? "null"}");
+        Logger.Debug($"ROW: {(e.Item as IMediaFile)?.Name ?? "null"}");
     }
 
     private void OnBeginningEdit(object sender, WinUI.TableView.TableViewBeginningEditEventArgs e) {
-        ViewModel.Logger.Debug($"{e.Column.Header} - {(e.DataItem as IMediaFile)?.Name ?? "null"}");
+        Logger.Debug($"{e.Column.Header} - {(e.DataItem as IMediaFile)?.Name ?? "null"}");
         e.Cancel = true;
         _ = ViewModel.EditItemProps(e.DataItem as IMediaFile);
     }
