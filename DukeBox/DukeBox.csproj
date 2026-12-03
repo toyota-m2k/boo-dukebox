@@ -49,6 +49,7 @@
     <None Remove="view\AnalysisView.xaml" />
     <None Remove="view\ConvertItemDialog.xaml" />
     <None Remove="view\DateRangeDialog.xaml" />
+    <None Remove="view\dialog\FastStartDialog.xaml" />
     <None Remove="view\FFMpegPathDialog.xaml" />
     <None Remove="view\GenerateCertDialog.xaml" />
     <None Remove="view\ItemPropertyDialog.xaml" />
@@ -141,6 +142,11 @@
       <Generator>MSBuild:Compile</Generator>
     </Page>
   </ItemGroup>
+  <ItemGroup>
+    <Page Update="view\dialog\FastStartDialog.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+  </ItemGroup>
 
   <!--
     Defining the "HasPackageAndPublishMenuAddedByProject" property here allows the Solution
@@ -165,5 +171,6 @@
     <GenerateTestArtifacts>False</GenerateTestArtifacts>
     <AppxBundle>Never</AppxBundle>
     <HoursBetweenUpdateChecks>0</HoursBetweenUpdateChecks>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 </Project>

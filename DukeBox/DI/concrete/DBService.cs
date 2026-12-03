@@ -249,6 +249,9 @@ public class DBService : IDBService {
     public string GetConvertedFilePath(IMediaFile entry) {
         return FileEntryList.GetConvertedFilePath(ActConvertedSourcePath, entry);
     }
+    public string GetResolvedFilePath(IMediaFile entry) {
+        return entry.Converted ? FileEntryList.GetConvertedFilePath(ActConvertedSourcePath, entry) : entry.Path;
+    }
 
     private class Transaction : ITransaction {
         private readonly DBConnector _dbConnector;

@@ -1,5 +1,6 @@
 using DukeBox.DI.contract;
 using DukeBox.model;
+using DukeBox.view.dialog;
 using DukeBox.view.viewmodel;
 using io.github.toyota32k.BooLib.Utils;
 using Microsoft.Extensions.Logging;
@@ -96,6 +97,7 @@ public sealed partial class ServerPage : Page, INavigationAware, IMediaListSourc
 
     public void OnPageActivated() {
         ViewModel.DisplayedMediaListSource = this;
+        _ = FastStartDialog.ShowForCheckAndConvertAsync();
     }
 
     public void OnPageLeaving() {

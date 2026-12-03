@@ -41,7 +41,8 @@ public interface IDBService {
     // DBService.KVStoreを利用しているため、DBServiceから、SettingsServiceを参照すると、循環参照になってしまう。
     // そのため、SettingsServiceのConvertedSourcePathプロパティの値を、DBServiceにコピーして利用する。
     string ConvertedSourcePath { get; set; }
-    string GetConvertedFilePath(IMediaFile entry);
+    string GetConvertedFilePath(IMediaFile entry);  // Convertedフラグに関わらずコンバート済みファイルのパスを取得
+    string GetResolvedFilePath(IMediaFile entry);   // ConvertedならConvertedFilePathを、!ConvertedならPathを返す
     void RemoveSourceDirectory(ISourceDirectory srcDirEntry);
     void RemoveCategory(CategoryEntry category);
     void RemoveMediaFiles(IEnumerable<IMediaFile> files);

@@ -8,6 +8,7 @@ using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using System;
 using System.Threading.Tasks;
+using static DukeBox.view.dialog.FastStartDialog;
 
 // To learn more about WinUI, the WinUI project structure,
 // and more about our project templates, see: http://aka.ms/winui-project-info.
@@ -56,6 +57,7 @@ namespace DukeBox {
                 .AddSingleton<EntryPageViewModel>()
                 .AddSingleton<ServerPageViewModel>()
                 .AddTransient<MediaConvertViewModel>()
+                .AddTransient<FastStartViewModel>()
                 ;
 
             Services = services.BuildServiceProvider();

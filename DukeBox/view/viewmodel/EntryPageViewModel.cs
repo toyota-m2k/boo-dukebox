@@ -365,6 +365,7 @@ public class EntryPageViewModel {
         var path = await FFMpegPathDialog.ShowAsync(_dialogService, App.MainWindow, _settingsService.FFMpegPath);
         if (path != null) {
             _settingsService.FFMpegPath = path;
+            _settingsService.Save();
         }
     }
 
