@@ -124,6 +124,7 @@
                             <ToggleSwitch
                             Header="Use FFMpeg"
                             IsOn="{x:Bind ConvertModel.UseFFMpeg.Value, Mode=TwoWay}"/>
+                            <TextBlock Text="{x:Bind ConvertModel.EncoderName.Value, Mode=OneWay}"/>
                         </StackPanel>
                     </Border>
 
@@ -178,7 +179,7 @@
                                 Grid.Column="0"
                                 Grid.Row="0"
                                 Header="CRF"
-                                Minimum="0"
+                                Minimum="{x:Bind ConvertModel.MinCRF.Value, Mode=OneWay}"
                                 Maximum="35"
                                 StepFrequency="1"
                                 SmallChange="1"

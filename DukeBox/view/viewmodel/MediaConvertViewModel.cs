@@ -2,6 +2,7 @@
 using DukeBox.DI.contract;
 using DukeBox.model;
 using io.github.toyota32k.BooLib.Media;
+using io.github.toyota32k.BooLib.Media.ffmpeg;
 using io.github.toyota32k.BooLib.Utils;
 using Microsoft.UI;
 using Microsoft.UI.Xaml.Media;
@@ -44,8 +45,8 @@ public class MediaConvertViewModel {
     public VideoResolution[] ResolutionList { get; } = Enum.GetValues<VideoResolution>();
     public int MaxLengthInPixel => ResolutionToLength(Resolution.Value);
     public ReactiveProperty<int> CRF = new(ImmediateScheduler.Instance, 23);
-    public ReadOnlyReactiveProperty<string> CRFHint { get; }
-    public ReadOnlyReactiveProperty<Brush> CRFHintBrush { get; }
+    public ReactiveProperty<string> CRFHint { get; } = new();
+    public ReactiveProperty<Brush> CRFHintBrush { get; } = new();
     public ReactiveProperty<int> MaxFrameRate = new(30);
     public ReactiveProperty<uint> MaxBitRate = new(2_000_000);
 
@@ -78,9 +79,17 @@ public class MediaConvertViewModel {
     public ReactiveProperty<BitRateItem?> SelectedBitRate = new();
     public ReactiveProperty<VideoCodecOption> CodecOption = new(VideoCodecOption.NoChange);
     public VideoCodecOption[] CodecOptionList { get; } = Enum.GetValues<VideoCodecOption>();
+    //public ReactiveProperty<IAnalysis?> Analysis { get; } = new();
 
     //public ReactiveProperty<bool> ShowEditorPanel { get; } = new(true);
     public ReactiveCommand SaveAsCommand { get; } = new();
+    
+    public ReactiveCommand AnalyzeCommand { get; } = new();
+    public ReadOnlyReactiveProperty<GGEncoder> Encoder { get; }
+    public ReactiveProperty<GGEncoder?> BestEncoder { get; } = new();
+    public ReadOnlyReactiveProperty<int> MinCRF { get; }
+    public ReadOnlyReactiveProperty<string> EncoderName { get; }
+    
     private readonly ISettingsService _settingsService;
     private readonly IDialogService _dialogService;
     private readonly IDBService _dBService;
@@ -90,6 +99,12 @@ public class MediaConvertViewModel {
         _dialogService = dialogService;
         _dBService = dBService;
         SourceName = SourceFile.Select(f => f?.Name ?? "").ToReadOnlyReactiveProperty<string>();
+        Task.Run(async () => {
+            var best = GGEncoder.BestEncoder;
+            _dialogService.DispatcherQueue?.TryEnqueue(() => {
+                BestEncoder.Value = best;
+            });
+        });
         UseFFMpeg.Value = settingsService.UseFFMpeg;
         //MaxLengthInPixel.Value = settingsService.MaxLengthInPixel;
         Resolution.Value = LengthToResolution(settingsService.MaxLengthInPixel);
@@ -98,28 +113,65 @@ public class MediaConvertViewModel {
         MaxBitRate.Value = settingsService.MaxBitRate;
         CodecOption.Value = settingsService.OutputVideoCodec;
 
+        Encoder = UseFFMpeg.CombineLatest(BestEncoder, (ffmpeg,best) => ffmpeg && best!=null ? best : GGEncoder.Software).ToReadOnlyReactiveProperty<GGEncoder>();
+        MinCRF = Encoder.Select(enc => enc.MinCRF).ToReadOnlyReactiveProperty<int>();
+        EncoderName = Encoder.Select(enc => enc.Label).ToReadOnlyReactiveProperty<string>();
+        Observable.CombineLatest(SourceFile, UseFFMpeg, async (item, ffmpeg) => {
+            if (item == null ) {
+                SourceInfo.Value = null;
+                DestinationInfo.Value = null;
+            }
+            else {
+                var processor = new MediaProcessor(ffmpeg);
+                var srcAnalysis = await processor.AnalyzeAsync(item.Path);
+                var dstAnalysis = item.Converted ? await processor.AnalyzeAsync(ConvertedFilePath) : null;
+                _dialogService.DispatcherQueue?.TryEnqueue(() => {
+                    SourceInfo.Value = srcAnalysis;
+                    DestinationInfo.Value = dstAnalysis;
+                });
+            }
+            return System.Reactive.Unit.Default;
+        }).Subscribe();
+
+
         MaxBitRate.Subscribe(v => SelectedBitRate.Value = FindOrAddBitRate(v));
         SelectedBitRate.Subscribe(item => {
             if (item != null) MaxBitRate.Value = item.Value;
         });
 
-        CRFHint = CRF.Select(crf => crf switch {
-            0 => "Lossless",
-            < 18 => "Extreme",
-            < 22 => "High",
-            23 => "Standard",
-            < 26 => "Practical",
-            < 30 => "Compact",
-            _ => "Dreadful"
-        }).ToReadOnlyReactiveProperty<string>();
-
-        CRFHintBrush = CRF.Select(crf => crf switch {
-            < 18 => new SolidColorBrush(Colors.Red),
-            < 22 => new SolidColorBrush(Colors.Blue),
-            < 26 => new SolidColorBrush(Colors.Green),
-            < 30 => new SolidColorBrush(Colors.Orange),
-            _ => new SolidColorBrush(Colors.Red)
-        }).ToReadOnlyReactiveProperty<Brush>();
+        Observable.CombineLatest(Encoder, CRF, CodecOption, SourceInfo, (enc, crf, codec, analysis) => {
+            SupportedCodec supportedCodec = codec switch {
+                VideoCodecOption.H264 => SupportedCodec.AVC,
+                VideoCodecOption.H265 => SupportedCodec.HEVC,
+                _ => analysis?.Video.CodecName.Contains("HEVC", StringComparison.OrdinalIgnoreCase) == true ? SupportedCodec.HEVC : SupportedCodec.AVC 
+            };
+            var (minCRF, maxCRF) = supportedCodec switch { 
+                SupportedCodec.AVC => (enc.PracticalMinCRF, enc.PracticalMaxCRF),
+                SupportedCodec.HEVC => (enc.HevcPracticalMinCRF, enc.HevcPracticalMaxCRF),
+                _ => (enc.PracticalMinCRF, enc.PracticalMaxCRF)
+            };
+            if (crf == enc.MinCRF && !string.IsNullOrEmpty(enc.MinCRFDescription)) {
+                CRFHint.Value = enc.MinCRFDescription;
+                CRFHintBrush.Value = new SolidColorBrush(Colors.Red);
+            }
+            else if (crf < minCRF) {
+                CRFHint.Value = "Excessive";
+                CRFHintBrush.Value = new SolidColorBrush(Colors.Red);
+            }
+            else if (crf <= Math.Max(maxCRF-2, 23)) {
+                CRFHint.Value = "Practical";
+                CRFHintBrush.Value = new SolidColorBrush(Colors.Green);
+            }
+            else if (crf < maxCRF+3) {
+                CRFHint.Value = "Compact";
+                CRFHintBrush.Value = new SolidColorBrush(Colors.Blue);
+            }
+            else {
+                CRFHint.Value = "Dreadful";
+                CRFHintBrush.Value = new SolidColorBrush(Colors.Red);
+            }
+            return System.Reactive.Unit.Default;
+        }).Subscribe();
     }
 
     public void SaveSettings() {

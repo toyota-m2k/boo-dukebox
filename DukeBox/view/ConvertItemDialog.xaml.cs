@@ -31,13 +31,13 @@ public sealed partial class ConvertItemDialog : ContentDialog {
         ConvertModel.DestinationInfo.ObserveOn(uiContext).Subscribe(it => {
             AnalysisView.SecondaryAnalysis = it;
         });
-        ConvertModel.UseFFMpeg.Subscribe(async it => {
-            var proc = new MediaProcessor(it);
-            ConvertModel.SourceInfo.Value = await proc.AnalyzeAsync(file.Path);
-            if (file.Converted) {
-                ConvertModel.DestinationInfo.Value = await proc.AnalyzeAsync(ConvertModel.ConvertedFilePath);
-            }
-        });
+        //ConvertModel.UseFFMpeg.Subscribe(async it => {
+        //    var proc = new MediaProcessor(it);
+        //    ConvertModel.SourceInfo.Value = await proc.AnalyzeAsync(file.Path);
+        //    if (file.Converted) {
+        //        ConvertModel.DestinationInfo.Value = await proc.AnalyzeAsync(ConvertModel.ConvertedFilePath);
+        //    }
+        //});
         PrimaryButtonText = "Convert";
         CloseButtonText = "Cancel";
         DefaultButton = ContentDialogButton.Primary;
