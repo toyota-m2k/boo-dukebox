@@ -1,6 +1,7 @@
 ﻿using DukeBox.DI.contract;
 using DukeBox.model;
 using DukeBox.scanner;
+using io.github.toyota32k.BooLib.Media;
 using io.github.toyota32k.BooLib.Media.builtin;
 using io.github.toyota32k.BooLib.Utils;
 using Reactive.Bindings;
@@ -106,11 +107,17 @@ public class ListingFileService : IListingFileService {
                                 var mediaCreationDate = meta.CreationDate;
                                 var item = store.AddOrUpdate(file.FullName, Path.GetFileNameWithoutExtension(file.Name), file.Length, file.Extension, mediaCreationDate, (long)Math.Round(duration), category: scanner.Category);
                                 if (duration > 0) {
-                                    // MediaFile 
+                                    // Video/Audio
                                     using var stream = File.OpenRead(file.FullName);
                                     var output = new OutputStreamFactory(DBService.GetConvertedFilePath(item));
                                     if (await fs.Process(stream, output)) {
                                         Logger.Debug("FastStart processed: " + item.Name);
+                                        store.Update(item, converted: true);
+                                    }
+                                } else {
+                                    // Photo
+                                    if (await ImageConverter.ConvertToSafeSizedJpeg(file.FullName, DBService.GetConvertedFilePath(item))) {
+                                        Logger.Debug("Image converted: " + item.Name);
                                         store.Update(item, converted: true);
                                     }
                                 }

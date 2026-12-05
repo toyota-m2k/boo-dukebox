@@ -67,7 +67,7 @@ public class MediaMetaDataRetriever {
     private static async Task<DateTimeOffset?> DateFromShellAsync(string path, string propName) {
         try {
             var file = await StorageFile.GetFileFromPathAsync(path);
-            var props = await file.Properties.RetrievePropertiesAsync([propName]);
+            var props = await file.Properties.RetrievePropertiesAsync(new[] { propName });
             if (props.TryGetValue(propName, out var v) && v is DateTimeOffset dto) {
                 return Validate(dto);
             }
