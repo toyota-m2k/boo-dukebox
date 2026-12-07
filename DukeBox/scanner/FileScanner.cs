@@ -99,29 +99,39 @@ public class FileScanner {
      * ディレクトリ毎に保持しているファイルリスト(_files)を更新し、
      * 前回からの差分（追加ファイル、削除ファイル）を返す。
      */
-    public (List<FileInfo> addedFiles, List<string> removedFiles) Scan() {
+    public (List<FileInfo> addedFiles, List<string> removedFiles, List<FileInfo> modifiedFiles) Scan() {
         var addedFiles = new List<FileInfo>();
+        var modifiedFiles = new List<FileInfo>();
         var removedFiles = new List<string>();
-        var hsetPrevFiles = new HashSet<string>(_files.Select(f => f.FullName), StringComparer.OrdinalIgnoreCase);
+        var hsetPrevFiles = new Dictionary<string, FileInfo>(_files.Select(f => new KeyValuePair<string, FileInfo>(f.FullName, f)), StringComparer.OrdinalIgnoreCase);
 
         var currentFiles = ListFilesInDirectory(DirectoryPath, Exts, Recursive).ToList();
         var hsetCurrentFiles = new HashSet<string>(currentFiles.Select(f => f.FullName), StringComparer.OrdinalIgnoreCase);
 
         foreach (var file in currentFiles) {
-            if (!hsetPrevFiles.Contains(file.FullName)) {
+            if (!hsetPrevFiles.ContainsKey(file.FullName)) {
                 _files.Add(file);
                 addedFiles.Add(file);
+            }
+            else {                 
+                // ファイルが存在する場合、更新日時を比較して、更新されていればmodifiedFilesに追加する。
+                var prevFile = hsetPrevFiles[file.FullName];
+                if (prevFile.LastWriteTimeUtc != file.LastWriteTimeUtc) {
+                    modifiedFiles.Add(prevFile);
+                    _files.Remove(prevFile);
+                    _files.Add(file);
+                }
             }
         }
 
         foreach (var file in hsetPrevFiles.ToList()) {
-            if (!hsetCurrentFiles.Contains(file)) {
-                _files.Remove(_files.First(f => f.FullName == file));
-                removedFiles.Add(file);
+            if (!hsetCurrentFiles.Contains(file.Key)) {
+                _files.Remove(_files.First(f => f.FullName == file.Key));
+                removedFiles.Add(file.Key);
             }
         }
 
-        return (addedFiles, removedFiles);
+        return (addedFiles, removedFiles, modifiedFiles);
     }
 
 }
