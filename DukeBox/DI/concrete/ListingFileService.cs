@@ -97,10 +97,11 @@ public class ListingFileService : IListingFileService {
                         break;
                     }
                     var fs = new FastStart { RemoveFreeAtom = false };
-                    var (appended, removed) = scanner.Scan();
+                    var (appended, removed, modified) = scanner.Scan();
                     if (appended.Count > 0) {
                         Logger.Info($"{appended.Count} new files found in {scanner.DirectoryPath}");
-                        foreach (var file in appended) {
+                        
+                        foreach (var file in Enumerable.Concat<FileInfo>(appended,modified)) {
                             await DBService.EditMediaFileStore(async store => {
                                 var meta = await MediaMetaDataRetriever.FromPathAsync(file.FullName);
                                 var duration = meta.Duration.TotalMilliseconds;
@@ -112,13 +113,15 @@ public class ListingFileService : IListingFileService {
                                     var output = new OutputStreamFactory(DBService.GetConvertedFilePath(item));
                                     if (await fs.Process(stream, output)) {
                                         Logger.Debug("FastStart processed: " + item.Name);
-                                        store.Update(item, converted: true);
+                                        var fi = new FileInfo(DBService.GetConvertedFilePath(item));
+                                        store.Update(item, converted: true, size:fi.Length);
                                     }
                                 } else {
                                     // Photo
                                     if (await ImageConverter.ConvertToSafeSizedJpeg(file.FullName, DBService.GetConvertedFilePath(item))) {
                                         Logger.Debug("Image converted: " + item.Name);
-                                        store.Update(item, converted: true);
+                                        var fi = new FileInfo(DBService.GetConvertedFilePath(item));
+                                        store.Update(item, converted: true, size:fi.Length);
                                     }
                                 }
                                 return true;    // updated

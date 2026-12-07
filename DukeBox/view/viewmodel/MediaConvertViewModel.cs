@@ -1,6 +1,7 @@
 ﻿using DukeBox.DI.concrete;
 using DukeBox.DI.contract;
 using DukeBox.model;
+using DukeBox.scanner;
 using io.github.toyota32k.BooLib.Media;
 using io.github.toyota32k.BooLib.Media.ffmpeg;
 using io.github.toyota32k.BooLib.Utils;
@@ -10,6 +11,7 @@ using Reactive.Bindings;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Linq;
 using System.Reactive.Concurrency;
 using System.Reactive.Linq;
@@ -228,7 +230,7 @@ public class MediaConvertViewModel {
             if (result.Result) {
                 DestinationInfo.Value = result.After;
                 _dBService.EditMediaFileStore(store => {
-                    store.Update(file, converted: true);
+                    store.Update(file, converted: true, size: result.After.Size, duration:(long)result.After.Duration.TotalMilliseconds);
                     return true;
                 });
                 SaveSettings();
@@ -244,8 +246,10 @@ public class MediaConvertViewModel {
         catch (Exception ex) {
             Logger.Error(ex, "Error during conversion.");
             FileUtil.SafeDelete(outFile);
+            var meta = await MediaMetaDataRetriever.FromPathAsync(file.Path);
+            var fi = new FileInfo(file.Path);
             _dBService.EditMediaFileStore(store => {
-                store.Update(file, converted: false);
+                store.Update(file, converted: false, size: fi.Length, duration:(long)meta.Duration.TotalMilliseconds);
                 return true;
             });
             HasError.Value = true;
