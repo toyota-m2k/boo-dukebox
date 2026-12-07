@@ -1,3 +1,4 @@
+using DukeBox.DI.contract;
 using io.github.toyota32k.BooLib.Server.mdns;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -58,9 +59,8 @@ public sealed partial class GenerateCertDialog : ContentDialog {
             PfxPathBox.Text = InitialPfxPath;
         }
         else {
-            // 既定の出力先: アプリ実行フォルダ + securearchive.pfx
-            var defaultDir = Path.GetDirectoryName(Environment.ProcessPath ?? "") ?? Environment.CurrentDirectory;
-            PfxPathBox.Text = Path.Combine(defaultDir, "securearchive.pfx");
+            var defaultDir = App.GetService<IAppConfigService>().AppDataPath;
+            PfxPathBox.Text = Path.Combine(defaultDir, "dukebox.pfx");
         }
         PasswordBox.Text = string.IsNullOrEmpty(InitialPassword) ? GenerateRandomPassword(16) : InitialPassword;
     }
@@ -68,7 +68,7 @@ public sealed partial class GenerateCertDialog : ContentDialog {
     private async void OnBrowseClicked(object sender, RoutedEventArgs e) {
         var picker = new Windows.Storage.Pickers.FileSavePicker();
         picker.FileTypeChoices.Add("PFX certificate", new System.Collections.Generic.List<string> { ".pfx" });
-        picker.SuggestedFileName = "securearchive";
+        picker.SuggestedFileName = "dukebox";
         var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(App.MainWindow);
         WinRT.Interop.InitializeWithWindow.Initialize(picker, hwnd);
         var file = await picker.PickSaveFileAsync();
