@@ -14,7 +14,7 @@
     <WinUISDKReferences>false</WinUISDKReferences>
     <EnableMsixTooling>true</EnableMsixTooling>
     <Nullable>enable</Nullable>
-    <Version>0.1.10.0</Version>
+    <Version>0.1.11.0</Version>
   </PropertyGroup>
 
     <!-- Debug: self-contained so it can run both as Package and Unpackaged -->
