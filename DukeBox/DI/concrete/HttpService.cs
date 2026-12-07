@@ -61,7 +61,7 @@ public class HttpService : IHttpService {
             // 画像ならNoRanged なレスポンスを返す
             Logger.Debug($"[{request.Id}] No-Ranged Request (photo).");
             var stream = new FileStream(DataPathOf(entry), FileMode.Open, FileAccess.Read, FileShare.Read);
-            return StreamingHttpResponse.CreateForNoRanged(request, entry.ContentType, stream, entry.Size, () => stream.Dispose());
+            return StreamingHttpResponse.CreateForNoRanged(request, entry.ContentType, stream, -1, () => stream.Dispose());
         }
 
         // 動画の場合は、Range指定に対応する。
@@ -239,7 +239,7 @@ public class HttpService : IHttpService {
                     var types = p.GetValue("f")?.ToLower();
                     var video = types?.Contains("v") ?? true;
                     var photo = types?.Contains("p") ?? true;
-                    var audio = types?.Contains("a") ?? false;
+                    var audio = types?.Contains("a") ?? true;
                     var date = Convert.ToInt64(p.GetValue("d")??"0");
                     var list = _mediaListSource.GetMediaList(sourceType).Where((it) => {
                         // filter
