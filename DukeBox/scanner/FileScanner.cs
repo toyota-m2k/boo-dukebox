@@ -63,7 +63,6 @@ public class FileScanner {
     public string DirectoryPath { get; }
     public long Category { get; }
     private List<FileInfo> _files = new();
-
     public FileScanner(string directoryPath, long category, HashSet<string>? exts, bool recursive = true) {
         DirectoryPath = directoryPath;
         Exts = exts;

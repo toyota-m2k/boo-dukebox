@@ -21,6 +21,7 @@ public class MediaMetaDataRetriever {
     private MediaMetaDataRetriever() {
 
     }
+    public bool IsEmpty => CreationDate == DateTimeOffset.MinValue;
     private static readonly UtLog Logger = new UtLog(typeof(MediaMetaDataRetriever));
     public static bool PreferFFMpeg { get; set; } = true;
     private const string PROP_DURATION = "System.Media.Duration";   // ulong (100ns 単位)

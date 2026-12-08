@@ -83,6 +83,55 @@ public class ListingFileService : IListingFileService {
     //        lockSemaphoe.Release();
     //    }
     //}
+    private class RetryInfo {
+        public int Count { get; set; } = 0;
+        public long Category { get; set; } = 0L;
+    }
+    private Dictionary<string, RetryInfo> _toBeRetried = new();
+
+    private async Task<bool> TryAdd(FileInfo file, long category) {
+        return await DBService.EditMediaFileStore(async store => {
+            var meta = await MediaMetaDataRetriever.FromPathAsync(file.FullName);
+            if (meta.IsEmpty) {
+                if (_toBeRetried.TryGetValue(file.FullName, out RetryInfo info)) {
+                    // リトライカウントをインクリメント
+                    info.Count++;
+                    if (info.Count >= 3) {
+                        // ３回リトライしたがダメだった --> リトライリストから削除
+                        _toBeRetried.Remove(file.FullName);
+                    }
+                }
+                else {
+                    // 初めてのエラー --> リトライリストに追加
+                    _toBeRetried.Add(file.FullName, new RetryInfo { Category = category });
+                }
+                return false;
+            }
+            var duration = meta.Duration.TotalMilliseconds;
+            var mediaCreationDate = meta.CreationDate;
+            var item = store.AddOrUpdate(file.FullName, Path.GetFileNameWithoutExtension(file.Name), file.Length, file.Extension, mediaCreationDate, (long)Math.Round(duration), category: category);
+            if (duration > 0) {
+                // Video/Audio
+                using var stream = File.OpenRead(file.FullName);
+                var output = new OutputStreamFactory(DBService.GetConvertedFilePath(item));
+                var fs = new FastStart { RemoveFreeAtom = false };
+                if (await fs.Process(stream, output)) {
+                    Logger.Debug("FastStart processed: " + item.Name);
+                    var fi = new FileInfo(DBService.GetConvertedFilePath(item));
+                    store.Update(item, converted: true, size: fi.Length);
+                }
+            }
+            else {
+                // Photo
+                if (await ImageConverter.ConvertToSafeSizedJpeg(file.FullName, DBService.GetConvertedFilePath(item))) {
+                    Logger.Debug("Image converted: " + item.Name);
+                    var fi = new FileInfo(DBService.GetConvertedFilePath(item));
+                    store.Update(item, converted: true, size: fi.Length);
+                }
+            }
+            return true;    // updated
+        });
+    }
 
     private async Task ScanNow(CancellationToken ct) {
         await Task.Run(async () => {
@@ -96,40 +145,18 @@ public class ListingFileService : IListingFileService {
                     if (ct.IsCancellationRequested) { 
                         break;
                     }
-                    var fs = new FastStart { RemoveFreeAtom = false };
+                    //var fs = new FastStart { RemoveFreeAtom = false };
                     var (appended, removed, modified) = scanner.Scan();
                     if (appended.Count > 0) {
                         Logger.Info($"{appended.Count} new files found in {scanner.DirectoryPath}");
                         
                         foreach (var file in Enumerable.Concat<FileInfo>(appended,modified)) {
-                            await DBService.EditMediaFileStore(async store => {
-                                var meta = await MediaMetaDataRetriever.FromPathAsync(file.FullName);
-                                var duration = meta.Duration.TotalMilliseconds;
-                                var mediaCreationDate = meta.CreationDate;
-                                var item = store.AddOrUpdate(file.FullName, Path.GetFileNameWithoutExtension(file.Name), file.Length, file.Extension, mediaCreationDate, (long)Math.Round(duration), category: scanner.Category);
-                                if (duration > 0) {
-                                    // Video/Audio
-                                    using var stream = File.OpenRead(file.FullName);
-                                    var output = new OutputStreamFactory(DBService.GetConvertedFilePath(item));
-                                    if (await fs.Process(stream, output)) {
-                                        Logger.Debug("FastStart processed: " + item.Name);
-                                        var fi = new FileInfo(DBService.GetConvertedFilePath(item));
-                                        store.Update(item, converted: true, size:fi.Length);
-                                    }
-                                } else {
-                                    // Photo
-                                    if (await ImageConverter.ConvertToSafeSizedJpeg(file.FullName, DBService.GetConvertedFilePath(item))) {
-                                        Logger.Debug("Image converted: " + item.Name);
-                                        var fi = new FileInfo(DBService.GetConvertedFilePath(item));
-                                        store.Update(item, converted: true, size:fi.Length);
-                                    }
-                                }
-                                return true;    // updated
-                            });
-                            if (ct.IsCancellationRequested) {
-                                Logger.Warn("Scan cancelled.");
-                                break;
-                            }
+                            await TryAdd(file, scanner.Category);
+                        }
+                    }
+                    if (_toBeRetried.Count>0) {
+                        foreach(var path in _toBeRetried.Keys) {
+                            await TryAdd(new FileInfo(path), _toBeRetried[path].Category);
                         }
                     }
                 }
