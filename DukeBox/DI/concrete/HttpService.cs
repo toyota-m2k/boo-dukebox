@@ -154,7 +154,7 @@ public class HttpService : IHttpService {
                             {"chapter", 2},                 // chapter コマンド対応 1:RO /2:RW
                             {"reputation", 2 },             // reputation (category/mark/rating) コマンド対応 1:RO /2:RW
                             {"props", 3 },                  // propsコマンド：property編集許可：　1: name / 2: label / 3: both
-                            {"diff", false},                // date以降の更新チェック(check)、差分リスト取得に対応
+                            {"diff", true},                // date以降の更新チェック(check)、差分リスト取得に対応
                             {"sync", false },               // 端末間同期
                             {"acceptRequest", false },        // register command をサポートする
                             {"hasView", true },              // current get/set をサポートする

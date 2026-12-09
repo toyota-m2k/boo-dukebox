@@ -1,5 +1,6 @@
 ﻿using DukeBox.model;
 using Reactive.Bindings;
+using System;
 using System.Collections.ObjectModel;
 using System.Threading.Tasks;
 
@@ -12,6 +13,12 @@ public interface IMediaFilter {
 
 public interface IListingFileService {
     ObservableCollection<IMediaFile> MediaFiles { get; }
+
+    /// <summary>Raised on the UI thread immediately before replacing an existing media item.</summary>
+    event EventHandler? MediaFileReplacing;
+
+    /// <summary>Raised on the UI thread after the replacement collection notification completes.</summary>
+    event EventHandler? MediaFileReplaced;
 
     /**
      * StartScan()--StopScan() の間は true

@@ -4,7 +4,9 @@ using DukeBox.view.dialog;
 using DukeBox.view.viewmodel;
 using io.github.toyota32k.BooLib.Utils;
 using Microsoft.Extensions.Logging;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml.Controls;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -18,10 +20,38 @@ namespace DukeBox.view;
 /// </summary>
 public sealed partial class ServerPage : Page, INavigationAware, IMediaListSource {
     private readonly UtLog Logger = new UtLog("ServerPage");
+    private readonly IListingFileService _listingFileService = App.GetService<IListingFileService>();
+    private HashSet<long>? _pendingSelectionIds;
     public ServerPageViewModel ViewModel { get; } = App.GetService<ServerPageViewModel>();
 
     public ServerPage() {
         InitializeComponent();
+    }
+
+    private void OnMediaFileReplacing(object? sender, EventArgs e) {
+        // Keep the original selection across replacements until the queued restoration runs.
+        _pendingSelectionIds ??= tableView.SelectedItems.OfType<IMediaFile>()
+            .Select(it => it.Id).ToHashSet();
+    }
+
+    private void OnMediaFileReplaced(object? sender, EventArgs e) {
+        var selectedIds = _pendingSelectionIds;
+        if (selectedIds == null) return;
+
+        if (!DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => {
+            if (!ReferenceEquals(_pendingSelectionIds, selectedIds)) return;
+            _pendingSelectionIds = null;
+
+            var selected = tableView.Items.OfType<IMediaFile>()
+                .Where(it => selectedIds.Contains(it.Id)).ToArray();
+            tableView.SelectedItems.Clear();
+            foreach (var item in selected) {
+                tableView.SelectedItems.Add(item);
+            }
+        })) {
+            _pendingSelectionIds = null;
+            Logger.Warn("Failed to enqueue selection restoration.");
+        }
     }
 
     private void OnCategorySelectionChanged(object sender, SelectionChangedEventArgs e) {
@@ -76,7 +106,7 @@ public sealed partial class ServerPage : Page, INavigationAware, IMediaListSourc
                 return tableView.Items.OfType<IMediaFile>().ToList();
             case MediaListMode.ALL:
             default:
-                return ViewModel.MediaFiles;
+                return ViewModel.AllFiles;
         }
     }
     IMediaFile? IMediaListSource.CurrentItem {
@@ -97,10 +127,15 @@ public sealed partial class ServerPage : Page, INavigationAware, IMediaListSourc
 
     public void OnPageActivated() {
         ViewModel.DisplayedMediaListSource = this;
+        _listingFileService.MediaFileReplacing += OnMediaFileReplacing;
+        _listingFileService.MediaFileReplaced += OnMediaFileReplaced;
         //_ = FastStartDialog.ShowForCheckAndConvertAsync();
     }
 
     public void OnPageLeaving() {
+        _listingFileService.MediaFileReplacing -= OnMediaFileReplacing;
+        _listingFileService.MediaFileReplaced -= OnMediaFileReplaced;
+        _pendingSelectionIds = null;
         ViewModel.DisplayedMediaListSource = null;  // WeakReferenceにしているけど、確実にクリア
     }
 

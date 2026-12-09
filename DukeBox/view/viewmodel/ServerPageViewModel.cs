@@ -90,8 +90,9 @@ public class ServerPageViewModel: IMediaListSource {
     }
 
     public ObservableCollection<IMediaFile> MediaFiles => _listingFileService.MediaFiles;
+    public IList<IMediaFile> AllFiles => _dBService.MediaFileStore.List();
     public IList<IMediaFile> GetMediaList(MediaListMode mode) {
-        return DisplayedMediaListSource?.GetMediaList(mode) ?? MediaFiles;
+        return DisplayedMediaListSource?.GetMediaList(mode) ?? AllFiles;
     }
     IMediaFile? IMediaListSource.CurrentItem {
         get => DisplayedMediaListSource?.CurrentItem;

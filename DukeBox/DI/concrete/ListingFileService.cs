@@ -24,7 +24,9 @@ public class ListingFileService : IListingFileService {
     public ReactiveProperty<bool> Ready { get; } = new(false);
     public ReactiveProperty<bool> IsRunning { get; } = new(false);
     public ObservableCollection<IMediaFile> MediaFiles { get; }
-    
+    public event EventHandler? MediaFileReplacing;
+    public event EventHandler? MediaFileReplaced;
+
     IReadOnlyReactiveProperty<bool> IListingFileService.IsRunning => IsRunning;
 
     #region Scan の排他制御用
@@ -189,7 +191,9 @@ public class ListingFileService : IListingFileService {
             case DataChangeInfo.Change.Update:
                 var index = indexOf(change.Item.Id);
                 if (index >= 0) {
+                    MediaFileReplacing?.Invoke(this, EventArgs.Empty);
                     MediaFiles[index] = change.Item;
+                    MediaFileReplaced?.Invoke(this, EventArgs.Empty);
                 }
                 break;
             case DataChangeInfo.Change.Remove:
