@@ -109,29 +109,37 @@ public class ListingFileService : IListingFileService {
                 }
                 return false;
             }
-            var duration = meta.Duration.TotalMilliseconds;
-            var mediaCreationDate = meta.CreationDate;
-            var item = store.AddOrUpdate(file.FullName, Path.GetFileNameWithoutExtension(file.Name), file.Length, file.Extension, mediaCreationDate, (long)Math.Round(duration), category: category);
-            if (duration > 0) {
-                // Video/Audio
-                using var stream = File.OpenRead(file.FullName);
-                var output = new OutputStreamFactory(DBService.GetConvertedFilePath(item));
-                var fs = new FastStart { RemoveFreeAtom = false };
-                if (await fs.Process(stream, output)) {
-                    Logger.Debug("FastStart processed: " + item.Name);
-                    var fi = new FileInfo(DBService.GetConvertedFilePath(item));
-                    store.Update(item, converted: true, size: fi.Length);
+            try {
+                var duration = meta.Duration.TotalMilliseconds;
+                var mediaCreationDate = meta.CreationDate;
+                var item = store.AddOrUpdate(file.FullName, Path.GetFileNameWithoutExtension(file.Name), file.Length, file.Extension, mediaCreationDate, (long)Math.Round(duration), category: category);
+                // もし古いコンバート済みファイルがあれば削除しておく
+                var convetedFile = DBService.GetConvertedFilePath(item);
+                FileUtil.SafeDelete(convetedFile);
+                if (duration > 0) {
+                    // Video/Audio
+                    using var stream = File.OpenRead(file.FullName);
+                    var output = new OutputStreamFactory(convetedFile);
+                    var fs = new FastStart { RemoveFreeAtom = false };
+                    if (await fs.Process(stream, output)) {
+                        Logger.Debug("FastStart processed: " + item.Name);
+                        var fi = new FileInfo(convetedFile);
+                        store.Update(item, converted: true, size: fi.Length);
+                    }
                 }
-            }
-            else {
-                // Photo
-                if (await ImageConverter.ConvertToSafeSizedJpeg(file.FullName, DBService.GetConvertedFilePath(item))) {
-                    Logger.Debug("Image converted: " + item.Name);
-                    var fi = new FileInfo(DBService.GetConvertedFilePath(item));
-                    store.Update(item, converted: true, size: fi.Length);
+                else {
+                    // Photo
+                    if (await ImageConverter.ConvertToSafeSizedJpeg(file.FullName, convetedFile)) {
+                        Logger.Debug("Image converted: " + item.Name);
+                        var fi = new FileInfo(convetedFile);
+                        store.Update(item, converted: true, size: fi.Length);
+                    }
                 }
+                return true;    // updated
+            } catch(Exception e) {
+                Logger.Error(e);
+                return false;
             }
-            return true;    // updated
         });
     }
 
