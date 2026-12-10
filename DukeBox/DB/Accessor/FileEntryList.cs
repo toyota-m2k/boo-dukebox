@@ -228,7 +228,13 @@ public class FileEntryList : IMutableMediaFileStore {
             return;
         }
         lock (_connector) {
-            _entries.RemoveRange(list);
+            // Remove/RemoveRange は未追跡エンティティの関連(CategoryRef)まで Attach するため、
+            // AsNoTracking で読み込んだ同一カテゴリの複数ファイルを削除すると、同じ Id の CategoryEntry が衝突する。
+            // ここでは FileEntry 単体の状態だけを Deleted にする。
+            foreach (var entry in list) {
+                var target = _entries.Local.FirstOrDefault(it => it.Id == entry.Id) ?? entry;
+                _connector.Entry(target).State = EntityState.Deleted;
+            }
         }
         foreach (var entry in list) {
             if (entry.Converted) {

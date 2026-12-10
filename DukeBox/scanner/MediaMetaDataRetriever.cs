@@ -74,7 +74,7 @@ public class MediaMetaDataRetriever {
             }
         }
         catch (Exception e) {
-            Logger.Error(e, $"failed to retrieve shell property: {propName}");
+            Logger.Error(e, $"failed to retrieve shell property: {propName} from {path}");
         }
         return null;
     }
@@ -207,13 +207,13 @@ public class MediaMetaDataRetriever {
         }
 
         try {
-            var props = await file.Properties.RetrievePropertiesAsync([PROP_DURATION]);
+            var props = await file.Properties.RetrievePropertiesAsync((string[])[PROP_DURATION]);
             if (props.TryGetValue(PROP_DURATION, out var v) && v is ulong ticks && ticks > 0) {
                 return TimeSpan.FromTicks((long)ticks);
             }
         }
         catch (Exception) {
-            Logger.Error($"Failed to retrieve duration property.");
+            Logger.Error($"Failed to retrieve duration property: {path}");
         }
 
         try {
@@ -221,7 +221,7 @@ public class MediaMetaDataRetriever {
             return clip.OriginalDuration;
         }
         catch (Exception) {
-            Logger.Error($"Failed to analyze media file by MediaClip.");
+            Logger.Error($"Failed to analyze media file by MediaClip: {path}");
             return null;
         }
     }

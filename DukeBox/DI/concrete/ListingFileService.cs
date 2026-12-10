@@ -91,11 +91,11 @@ public class ListingFileService : IListingFileService {
     }
     private Dictionary<string, RetryInfo> _toBeRetried = new();
 
-    private async Task<bool> TryAdd(FileInfo file, long category) {
+    private async Task<bool> TryUpsert(FileInfo file, long category) {
         return await DBService.EditMediaFileStore(async store => {
             var meta = await MediaMetaDataRetriever.FromPathAsync(file.FullName);
             if (meta.IsEmpty) {
-                if (_toBeRetried.TryGetValue(file.FullName, out RetryInfo info)) {
+                if (_toBeRetried.TryGetValue(file.FullName, out RetryInfo? info) && info!=null) {
                     // リトライカウントをインクリメント
                     info.Count++;
                     if (info.Count >= 3) {
@@ -105,7 +105,7 @@ public class ListingFileService : IListingFileService {
                 }
                 else {
                     // 初めてのエラー --> リトライリストに追加
-                    _toBeRetried.Add(file.FullName, new RetryInfo { Category = category });
+                    _toBeRetried[file.FullName] = new RetryInfo { Category = category };
                 }
                 return false;
             }
@@ -149,17 +149,20 @@ public class ListingFileService : IListingFileService {
                     }
                     //var fs = new FastStart { RemoveFreeAtom = false };
                     var (appended, removed, modified) = scanner.Scan();
-                    if (appended.Count > 0) {
-                        Logger.Info($"{appended.Count} new files found in {scanner.DirectoryPath}");
-                        
+                    if (appended.Count > 0|| modified.Count>0) {
+                        Logger.Info($"{appended.Count} new files & {modified.Count} modified files found in {scanner.DirectoryPath}");
                         foreach (var file in Enumerable.Concat<FileInfo>(appended,modified)) {
-                            await TryAdd(file, scanner.Category);
+                            await TryUpsert(file, scanner.Category);
                         }
                     }
                     if (_toBeRetried.Count>0) {
                         foreach(var path in _toBeRetried.Keys) {
-                            await TryAdd(new FileInfo(path), _toBeRetried[path].Category);
+                            await TryUpsert(new FileInfo(path), _toBeRetried[path].Category);
                         }
+                    }
+                    if (removed.Count>0) {
+                        var removedFiles = removed.Select(it => DBService.MediaFileStore.GetByPath(it)).Where(it => it != null).OfType<IMediaFile>();
+                        DBService.RemoveMediaFiles(removedFiles);
                     }
                 }
             }
