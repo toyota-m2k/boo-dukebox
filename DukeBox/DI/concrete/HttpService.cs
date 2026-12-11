@@ -233,7 +233,8 @@ public class HttpService : IHttpService {
                     var p = QueryParser.Parse(request.Url);
                     var category = p.GetValue("c");
                     var rating = Convert.ToInt32(p.GetValue("r")??"0");
-                    var marks = (p.GetValue("m")??"0").Split('.').Select((v)=>Convert.ToInt32(v)).ToList();
+                    var marksList = p.GetValue("m");
+                    var marks = p.GetValue("m")?.Split('.').Select((v)=>Convert.ToInt32(v)).ToList();
                     var sourceType = (MediaListMode)Convert.ToInt32(p.GetValue("s")??"0");
                     var search = p.GetValue("t");
                     var types = p.GetValue("f")?.ToLower();
@@ -273,7 +274,7 @@ public class HttpService : IHttpService {
                                 return false;
                             }
                         }
-                        if (marks.Count>0) {
+                        if (marks!=null && marks.Count>0) {
                             if (!marks.Contains(it.Mark)) {
                                 return false;
                             }

@@ -5,6 +5,7 @@ using io.github.toyota32k.BooLib.Utils;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml.Controls;
 using Reactive.Bindings;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 
 // To learn more about WinUI, the WinUI project structure,
@@ -86,6 +87,10 @@ public sealed partial class ItemPropertyDialog : ContentDialog {
                 ViewModel.ShowAnalysisView.Value = true;
                 var analysis = await ViewModel.Analyze();
                 AnalysisView.Analysis = analysis;
+                if (file.Converted) {
+                    var convPath = App.GetService<IDBService>().GetConvertedFilePath(file);
+                    AnalysisView.SecondaryAnalysis = await MediaProcessor.SharedInstance.AnalyzeAsync(convPath);
+                }
             }
         });
 
@@ -94,7 +99,7 @@ public sealed partial class ItemPropertyDialog : ContentDialog {
         }
     }
 
-    public static async Task EditItemProps(IDialogService dlgService, IDBService dbService, IMediaFile file) {
+    public static async Task EditItemProps(IDialogService dlgService, IDBService dbService, IMediaFile file, IMediaListSource sources) {
         var dlg = new ItemPropertyDialog(file);
         await dlgService.Builder(dlg)
             .Title("Property")
@@ -107,7 +112,7 @@ public sealed partial class ItemPropertyDialog : ContentDialog {
                     builder
                     .SecondaryButton("Convert", isDefault: false, onClick: (s,e) => {
                         dlgService.DispatcherQueue?.TryEnqueue(async () => {
-                            await ConvertItemDialog.ConvertItem(dlgService, file);
+                            await ConvertItemDialog.ConvertItem(dlgService, file, sources);
                         });
                     });
                 }

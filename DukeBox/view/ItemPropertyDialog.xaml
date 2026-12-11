@@ -7,7 +7,14 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
-
+    <ContentDialog.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Converters.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            <x:Double x:Key="ContentDialogMaxWidth">1000</x:Double>
+        </ResourceDictionary>
+    </ContentDialog.Resources>
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto"/>
@@ -141,6 +148,6 @@
             </Border>
 
         </StackPanel>
-        <local:AnalysisView x:Name="AnalysisView" Grid.Column="1" Width="1800" Margin="16,0,0,0" Visibility="{x:Bind ViewModel.ShowAnalysisView.Value, Mode=OneWay}"/>
+        <local:AnalysisView x:Name="AnalysisView" Grid.Column="1" Margin="16,0,0,0" Visibility="{x:Bind ViewModel.ShowAnalysisView.Value, Mode=OneWay}"/>
     </Grid>
 </ContentDialog>

@@ -2,10 +2,13 @@ using DukeBox.DI.contract;
 using DukeBox.model;
 using DukeBox.view.viewmodel;
 using io.github.toyota32k.BooLib.Media;
+using io.github.toyota32k.BooLib.Utils;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Reactive.Linq;
 using System.Threading.Tasks;
 
@@ -72,11 +75,30 @@ public sealed partial class ConvertItemDialog : ContentDialog {
         sender.Text = model.SelectedBitRate.Value?.Label ?? string.Empty;
     }
 
-    public static async Task ConvertItem(IDialogService dialogService, IMediaFile file) {
-        var dlg = new ConvertItemDialog(file);
-        await dialogService.Builder(dlg)
-            .Title("Transcode")
-            .ShowAsync();
-
+    public static async Task ConvertItem(IDialogService dialogService, IMediaFile file, IMediaListSource listSource ) {
+        var sources = listSource.GetMediaList(MediaListMode.LISTED).Where(it => it.BooMediaType == "v").ToList();
+        var item = sources.FirstOrDefault(it => it.Id == file.Id);
+        if (item == null) return;
+        var index = sources.IndexOf(item);
+        while (true) {
+            var dlg = new ConvertItemDialog(item);
+            var r = await dialogService.Builder(dlg)
+                .Title("Transcode")
+                .Apply(builder => {
+                    if (index < sources.Count - 1) {
+                        builder.SecondaryButton("Next", false, null);
+                    }
+                })
+                .ShowAsync();
+            if (r!=ContentDialogResult.Secondary) {
+                break;
+            }
+            index++;
+            if (index >= sources.Count) {
+                break;
+            }
+            item = sources[index];
+            listSource.CurrentItem = item;
+        }
     }
 }

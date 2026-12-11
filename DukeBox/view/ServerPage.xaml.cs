@@ -9,6 +9,7 @@ using Microsoft.UI.Xaml.Controls;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using static io.github.toyota32k.BooLib.Media.Progress;
 
 // To learn more about WinUI, the WinUI project structure,
 // and more about our project templates, see: http://aka.ms/winui-project-info.
@@ -95,7 +96,7 @@ public sealed partial class ServerPage : Page, INavigationAware, IMediaListSourc
     private void OnBeginningEdit(object sender, WinUI.TableView.TableViewBeginningEditEventArgs e) {
         Logger.Debug($"{e.Column.Header} - {(e.DataItem as IMediaFile)?.Name ?? "null"}");
         e.Cancel = true;
-        _ = ViewModel.EditItemProps(e.DataItem as IMediaFile);
+        _ = ViewModel.EditItemProps(e.DataItem as IMediaFile, this);
     }
 
     IList<IMediaFile> IMediaListSource.GetMediaList(MediaListMode mode) {
@@ -118,8 +119,15 @@ public sealed partial class ServerPage : Page, INavigationAware, IMediaListSourc
         set {
             if (value != null) {
                 DispatcherQueue.TryEnqueue(() => {
-                    tableView.SelectedItem = value;
-                    tableView.ScrollIntoView(value);
+                    var item = tableView.Items.OfType<IMediaFile>()
+                        .FirstOrDefault(it => it.Id == value.Id);
+
+                    if (item == null) {
+                        Logger.Warn($"Item is not displayed: Id={value.Id}");
+                        return;
+                    }
+                    tableView.SelectedItem = item;
+                    tableView.ScrollIntoView(item);
                 });
             }
         }

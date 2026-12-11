@@ -223,12 +223,12 @@ public class ServerPageViewModel: IMediaListSource {
         });
     }
 
-    public async Task EditItemProps(IMediaFile? file) {
+    public async Task EditItemProps(IMediaFile? file, IMediaListSource sources) {
         if (file == null) {
             Logger.Warn("EditItemProps: file is null.");
             return;
         }
-        await ItemPropertyDialog.EditItemProps(_dialogService, _dBService, file);
+        await ItemPropertyDialog.EditItemProps(_dialogService, _dBService, file, sources);
         //var orgName = file.Name;
         //var newName = await _dialogService.ShowInputText("Name", defaultText: orgName);
         //if (!string.IsNullOrEmpty(newName) && newName != orgName) {
