@@ -5,9 +5,13 @@ using DukeBox.view.viewmodel;
 using io.github.toyota32k.BooLib.Utils;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Dispatching;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using static io.github.toyota32k.BooLib.Media.Progress;
 
@@ -23,6 +27,7 @@ public sealed partial class ServerPage : Page, INavigationAware, IMediaListSourc
     private readonly UtLog Logger = new UtLog("ServerPage");
     private readonly IListingFileService _listingFileService = App.GetService<IListingFileService>();
     private HashSet<long>? _pendingSelectionIds;
+    private IMediaFile? _contextItem;
     public ServerPageViewModel ViewModel { get; } = App.GetService<ServerPageViewModel>();
 
     public ServerPage() {
@@ -97,6 +102,58 @@ public sealed partial class ServerPage : Page, INavigationAware, IMediaListSourc
         Logger.Debug($"{e.Column.Header} - {(e.DataItem as IMediaFile)?.Name ?? "null"}");
         e.Cancel = true;
         _ = ViewModel.EditItemProps(e.DataItem as IMediaFile, this);
+    }
+
+    private void OnCellContextFlyoutOpening(object sender, WinUI.TableView.TableViewCellContextFlyoutEventArgs e) {
+        _contextItem = null;
+        if (e.Cell.Column != nameColumn || e.Item is not IMediaFile file) {
+            e.Handled = true;
+            return;
+        }
+        _contextItem = file;
+        convertMenuItem.IsEnabled = file.BooMediaType == "v";
+    }
+
+    private async void OnPropertyClick(object sender, RoutedEventArgs e) {
+        if (_contextItem is { } file) {
+            await ViewModel.EditItemProps(file, this);
+        }
+    }
+
+    private async void OnConvertClick(object sender, RoutedEventArgs e) {
+        if (_contextItem is { } file) {
+            await ConvertItemDialog.ConvertItem(App.GetService<IDialogService>(), file, this);
+        }
+    }
+
+    private async void OnPlayClick(object sender, RoutedEventArgs e) {
+        if (_contextItem is not { } file) return;
+        try {
+            if (FileUtil.OpenWithAssociatedApp(file.Path)) return;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException) {
+            Logger.Error(ex, $"Failed to open '{file.Path}'");
+        }
+        Logger.Error($"Failed to open '{file.Path}'");
+        await App.GetService<IDialogService>().ShowMessage("Play", $"Could not open file: {file.Path}");
+    }
+
+    private async void OnOpenInExplorerClick(object sender, RoutedEventArgs e) {
+        if (_contextItem is not { } file) return;
+        try {
+            var directory = Path.GetDirectoryName(file.Path);
+            if (!string.IsNullOrEmpty(directory) && Directory.Exists(directory)) {
+                var startInfo = new ProcessStartInfo { FileName = "explorer.exe", UseShellExecute = true };
+                startInfo.ArgumentList.Add(directory);
+                using var process = Process.Start(startInfo);
+                return;
+            }
+        }
+        catch (Exception ex) when (ex is Win32Exception or IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException) {
+            Logger.Error(ex, $"Failed to open the directory for '{file.Path}'");
+        }
+        Logger.Error($"Failed to open the directory for '{file.Path}'");
+        await App.GetService<IDialogService>().ShowMessage("Open in Explorer", $"Could not open the directory for: {file.Path}");
     }
 
     IList<IMediaFile> IMediaListSource.GetMediaList(MediaListMode mode) {

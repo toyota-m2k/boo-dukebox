@@ -253,7 +253,16 @@
                             CellEditEnded="OnCellEdited"
                             CellDoubleTapped="OnCellDoubleTapped"
                             RowDoubleTapped="OnRowDoubleTapped"
+                            CellContextFlyoutOpening="OnCellContextFlyoutOpening"
                             SelectionUnit="CellWithRow">
+                            <tv:TableView.CellContextFlyout>
+                                <MenuFlyout>
+                                    <MenuFlyoutItem Text="Properties" Click="OnPropertyClick"/>
+                                    <MenuFlyoutItem x:Name="convertMenuItem" Text="Convert" Click="OnConvertClick"/>
+                                    <MenuFlyoutItem Text="Play" Click="OnPlayClick"/>
+                                    <MenuFlyoutItem Text="Open in Explorer" Click="OnOpenInExplorerClick"/>
+                                </MenuFlyout>
+                            </tv:TableView.CellContextFlyout>
                             <tv:TableView.Resources>
                                 <SolidColorBrush x:Key="TableViewRowBackgroundSelected" Color="{ThemeResource SystemAccentColor}" Opacity="0.35"/>
                                 <SolidColorBrush x:Key="TableViewRowBackgroundSelectedPointerOver" Color="{ThemeResource SystemAccentColor}" Opacity="0.45"/>
@@ -274,6 +283,7 @@
 
                                 <!-- Name: 編集可能 -->
                                 <tv:TableViewTextColumn
+                                    x:Name="nameColumn"
                                     Header="Name"
                                     Binding="{Binding Name}"
                                     Width="*"/>
