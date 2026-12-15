@@ -3,13 +3,12 @@ using io.github.toyota32k.BooLib.Utils;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Reactive.Bindings;
-using System;
 using System.Threading.Tasks;
 
 // To learn more about WinUI, the WinUI project structure,
 // and more about our project templates, see: http://aka.ms/winui-project-info.
 
-namespace DukeBox.view;
+namespace DukeBox.view.dialog;
 
 public sealed partial class FFMpegPathDialog : ContentDialog {
     ReactiveProperty<string> FFMpegPath { get; }

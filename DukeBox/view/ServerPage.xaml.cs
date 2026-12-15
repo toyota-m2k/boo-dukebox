@@ -122,7 +122,7 @@ public sealed partial class ServerPage : Page, INavigationAware, IMediaListSourc
 
     private async void OnConvertClick(object sender, RoutedEventArgs e) {
         if (_contextItem is { } file) {
-            await ConvertItemDialog.ConvertItem(App.GetService<IDialogService>(), file, this);
+            await ConvertItemDialog.ConvertItem(file, this);
         }
     }
 

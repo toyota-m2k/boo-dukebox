@@ -1,13 +1,10 @@
 using DukeBox.DI.contract;
 using DukeBox.model;
 using DukeBox.view.viewmodel;
-using io.github.toyota32k.BooLib.Media;
 using io.github.toyota32k.BooLib.Utils;
 using Microsoft.UI.Dispatching;
-using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Reactive.Linq;
 using System.Threading.Tasks;
@@ -15,17 +12,29 @@ using System.Threading.Tasks;
 // To learn more about WinUI, the WinUI project structure,
 // and more about our project templates, see: http://aka.ms/winui-project-info.
 
-namespace DukeBox.view;
+namespace DukeBox.view.dialog;
 
 public sealed partial class ConvertItemDialog : ContentDialog {
     public MediaConvertViewModel ConvertModel { get; }
 
-    public ConvertItemDialog(IMediaFile file) {
-        ConvertModel = App.GetService<MediaConvertViewModel>();
+    public ConvertItemDialog(MediaConvertViewModel vm) {
+        ConvertModel = vm;
         InitializeComponent();
-        ConvertModel.SourceFile.Value = file;
         ConvertModel.IsConverting.Subscribe(isConverting => {
-            IsPrimaryButtonEnabled = !isConverting;
+            if (isConverting) {
+                IsPrimaryButtonEnabled = false;
+                CloseButtonText = "Cancel";
+            } else {
+                IsPrimaryButtonEnabled = true;
+                CloseButtonText = "Close";
+            }
+        });
+        ConvertModel.IsProcessed.Subscribe(isProcessed => {
+            if (isProcessed) {
+                DefaultButton = ContentDialogButton.Close;
+            } else {
+                DefaultButton = ContentDialogButton.Primary;
+            }
         });
         var uiContext = new DispatcherQueueSynchronizationContext(DispatcherQueue);
         ConvertModel.SourceInfo.ObserveOn(uiContext).Subscribe(it => {
@@ -42,7 +51,7 @@ public sealed partial class ConvertItemDialog : ContentDialog {
         //    }
         //});
         PrimaryButtonText = "Convert";
-        CloseButtonText = "Cancel";
+        CloseButtonText = "Close";
         DefaultButton = ContentDialogButton.Primary;
         PrimaryButtonClick += OnPrimaryButtonClick;
         CloseButtonClick += OnCloseButtonClick;
@@ -52,13 +61,14 @@ public sealed partial class ConvertItemDialog : ContentDialog {
         args.Cancel = true; // ダイアログは閉じない
         if (ConvertModel.IsConverting.Value) return;
         CloseButtonText = "Cancel";
-        if (await ConvertModel.Convert()) {
-            CloseButtonText = "Close";
-            DefaultButton = ContentDialogButton.Close;
-        }
+        await ConvertModel.Convert();
     }
+
     private void OnCloseButtonClick(ContentDialog sender, ContentDialogButtonClickEventArgs args) {
-        ConvertModel.Cancel();
+        if (ConvertModel.IsConverting.Value) {
+            args.Cancel = true;
+            ConvertModel.Cancel();
+        }
     }
 
     private void OnBitRateTextSubmitted(ComboBox sender, ComboBoxTextSubmittedEventArgs args) {
@@ -75,30 +85,14 @@ public sealed partial class ConvertItemDialog : ContentDialog {
         sender.Text = model.SelectedBitRate.Value?.Label ?? string.Empty;
     }
 
-    public static async Task ConvertItem(IDialogService dialogService, IMediaFile file, IMediaListSource listSource ) {
-        var sources = listSource.GetMediaList(MediaListMode.LISTED).Where(it => it.BooMediaType == "v").ToList();
-        var item = sources.FirstOrDefault(it => it.Id == file.Id);
-        if (item == null) return;
-        var index = sources.IndexOf(item);
-        while (true) {
-            var dlg = new ConvertItemDialog(item);
-            var r = await dialogService.Builder(dlg)
-                .Title("Transcode")
-                .Apply(builder => {
-                    if (index < sources.Count - 1) {
-                        builder.SecondaryButton("Next", false, null);
-                    }
-                })
-                .ShowAsync();
-            if (r!=ContentDialogResult.Secondary) {
-                break;
-            }
-            index++;
-            if (index >= sources.Count) {
-                break;
-            }
-            item = sources[index];
-            listSource.CurrentItem = item;
-        }
+    public static async Task ConvertItem(IMediaFile file, IMediaListSource listSource ) {
+        var dialogService = App.GetService<IDialogService>();
+        var dbService = App.GetService<IDBService>();
+        var settingsService = App.GetService<ISettingsService>();
+        var vm = new MediaConvertViewModel(settingsService, dialogService, dbService, listSource, file);
+        var dlg = new ConvertItemDialog(vm);
+        var r = await dialogService.Builder(dlg)
+            .Title("Transcode")
+            .ShowAsync();
     }
 }

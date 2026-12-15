@@ -1,6 +1,7 @@
 ﻿using DukeBox.DB;
 using DukeBox.DI.contract;
 using DukeBox.model;
+using DukeBox.view.dialog;
 using io.github.toyota32k.BooLib.Server.mdns;
 using io.github.toyota32k.BooLib.Utils;
 using Reactive.Bindings;

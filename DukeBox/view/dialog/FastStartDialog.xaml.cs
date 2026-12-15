@@ -1,13 +1,11 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
 using DukeBox.DI.contract;
 using DukeBox.model;
 using io.github.toyota32k.BooLib.Media;
 using io.github.toyota32k.BooLib.Utils;
-using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Reactive.Bindings;

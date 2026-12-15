@@ -13,7 +13,7 @@ using System.Text;
 // To learn more about WinUI, the WinUI project structure,
 // and more about our project templates, see: http://aka.ms/winui-project-info.
 
-namespace DukeBox.view;
+namespace DukeBox.view.dialog;
 
 /// <summary>
 /// 自己署名サーバー証明書を生成するための ContentDialog。

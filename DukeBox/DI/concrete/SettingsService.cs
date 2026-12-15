@@ -12,6 +12,7 @@ public class SettingsService : ISettingsService, IGGConfigSource {
         DBService = dBService;  
         AppConfigService = appConfigService;
         GGConfig.Source = this;
+        GGConfig.CheckFFMpegAvailability();
     }
 
     static readonly string KEY_SCAN_INTERVAL = "ScanInterval";

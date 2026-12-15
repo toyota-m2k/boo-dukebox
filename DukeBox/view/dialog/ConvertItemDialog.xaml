@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentDialog
-    x:Class="DukeBox.view.ConvertItemDialog"
+    x:Class="DukeBox.view.dialog.ConvertItemDialog"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:DukeBox.view"
@@ -11,7 +11,7 @@
     <ContentDialog.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="Converters.xaml"/>
+                <ResourceDictionary Source="../Converters.xaml"/>
             </ResourceDictionary.MergedDictionaries>
             <x:Double x:Key="ContentDialogMaxWidth">1000</x:Double>
             <Style x:Key="ToggleRadioButtonStyle" TargetType="RadioButton">
@@ -86,65 +86,78 @@
     </ContentDialog.Resources>
 
     <Grid Width="800">
-    <Grid HorizontalAlignment="Center" ColumnSpacing="40">
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto"/>
-            <ColumnDefinition Width="Auto"/>
-        </Grid.ColumnDefinitions>
+        <Grid HorizontalAlignment="Center" ColumnSpacing="50">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
 
 
-        <Grid Grid.Column="0">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="*"/>
-                <RowDefinition Height="Auto"/>
-            </Grid.RowDefinitions>
+            <Grid Grid.Column="0" Width="350">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
 
-            <!-- Header -->
-            <Grid Grid.Row="0" Padding="16,12,8,8">
-                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                    <FontIcon Glyph="&#xE714;" FontSize="18"/>
-                    <TextBlock Text="Convert Settings" Style="{StaticResource SubtitleTextBlockStyle}"/>
-                </StackPanel>
-            </Grid>
+                <!-- Header -->
+                <Grid Grid.Row="0" Padding="16,12,8,8">
+                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <FontIcon Glyph="&#xE714;" FontSize="18"/>
+                        <TextBlock Text="Convert Settings" Style="{StaticResource SubtitleTextBlockStyle}"/>
+                    </StackPanel>
+                </Grid>
 
-            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="16,0,16,0">
-                <StackPanel Orientation="Vertical" Spacing="12" Margin="0,4,0,16">
-                    <!-- Target file -->
-                    <Border Style="{StaticResource CardStyle}">
-                        <StackPanel Orientation="Vertical">
-                            <TextBlock Text="Source File" Style="{StaticResource SectionHeaderStyle}"/>
-                            <TextBlock Text="{x:Bind ConvertModel.SourceName.Value, Mode=OneWay}"/>
-                        </StackPanel>
-                    </Border>
-                    <!-- Encoder -->
-                    <Border Style="{StaticResource CardStyle}">
-                        <StackPanel Spacing="8">
-                            <TextBlock Text="Encoder" Style="{StaticResource SectionHeaderStyle}"/>
-                            <ToggleSwitch
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="16,0,16,0">
+                    <StackPanel Orientation="Vertical" Spacing="12" Margin="0,4,0,16">
+                        <!-- Target file -->
+                        <Border Style="{StaticResource CardStyle}">
+                            <StackPanel Orientation="Vertical">
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="Source File" Style="{StaticResource SectionHeaderStyle}" VerticalAlignment="Bottom" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                                    <Button Grid.Column="1" Width="30" Height="30" Padding="0" IsEnabled="{x:Bind ConvertModel.HasPrev.Value, Mode=OneWay}" Command="{x:Bind ConvertModel.PrevCommand}">
+                                        <FontIcon Glyph="&#xE96F;" FontSize="16"/>
+                                    </Button>
+                                    <Button Grid.Column="2" Width="30" Height="30" Padding="0" IsEnabled="{x:Bind ConvertModel.HasNext.Value, Mode=OneWay}" Command="{x:Bind ConvertModel.NextCommand}">
+                                        <FontIcon Glyph="&#xE970;" FontSize="16"/>
+                                    </Button>
+                                </Grid>
+                                <TextBlock Text="{x:Bind ConvertModel.SourceName.Value, Mode=OneWay}"/>
+                            </StackPanel>
+                        </Border>
+                        <!-- Encoder -->
+                        <Border Style="{StaticResource CardStyle}">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="Encoder" Style="{StaticResource SectionHeaderStyle}"/>
+                                <ToggleSwitch
                             Header="Use FFMpeg"
                             IsOn="{x:Bind ConvertModel.UseFFMpeg.Value, Mode=TwoWay}"/>
-                            <TextBlock Text="{x:Bind ConvertModel.EncoderName.Value, Mode=OneWay}"/>
-                        </StackPanel>
-                    </Border>
+                                <TextBlock Text="{x:Bind ConvertModel.EncoderName.Value, Mode=OneWay}"/>
+                            </StackPanel>
+                        </Border>
 
-                    <!-- Video -->
-                    <Border Style="{StaticResource CardStyle}">
-                        <StackPanel Spacing="12">
-                            <TextBlock Text="Video" Style="{StaticResource SectionHeaderStyle}"/>
-                            <ComboBox
+                        <!-- Video -->
+                        <Border Style="{StaticResource CardStyle}">
+                            <StackPanel Spacing="12">
+                                <TextBlock Text="Video" Style="{StaticResource SectionHeaderStyle}"/>
+                                <ComboBox
                             Header="Max Resolution"
                             HorizontalAlignment="Stretch"
                             ItemsSource="{x:Bind ConvertModel.ResolutionList, Mode=OneTime}"
                             SelectedItem="{x:Bind ConvertModel.Resolution.Value, Mode=TwoWay}"/>
-                            <TextBox 
+                                <TextBox 
                             Header="Max Frame Rate"
                             InputScope="Number" 
                             Text="{x:Bind ConvertModel.MaxFrameRate.Value, Mode=TwoWay}"/>
-                            <StackPanel
+                                <StackPanel
                             Spacing="8"
                             Visibility="{x:Bind ConvertModel.UseFFMpeg.Value, Mode=OneWay, Converter={StaticResource NegBoolVisibilityConverter}}">
-                                <ComboBox
+                                    <ComboBox
                                 Header="Max Bitrate"
                                 HorizontalAlignment="Stretch"
                                 ItemsSource="{x:Bind ConvertModel.BitRateList, Mode=OneTime}"
@@ -152,30 +165,30 @@
                                 TextSubmitted="OnBitRateTextSubmitted"
                                 SelectedItem="{x:Bind ConvertModel.SelectedBitRate.Value, Mode=TwoWay}"
                                 IsEnabled="{x:Bind ConvertModel.AutoBitRate.Value, Mode=OneWay, Converter={StaticResource NegBoolConverter}}"/>
-                                <CheckBox
+                                    <CheckBox
                                 Content="Auto Bitrate"
                                 IsChecked="{x:Bind ConvertModel.AutoBitRate.Value, Mode=TwoWay}"/>
-                                <RadioButtons
+                                    <RadioButtons
                                 MaxColumns="3"
                                 IsEnabled="{x:Bind ConvertModel.AutoBitRate.Value, Mode=OneWay}"
                                 SelectedIndex="{x:Bind ConvertModel.AutoQuality.Value, Mode=TwoWay, Converter={StaticResource EnumIndexConverter}}">
-                                    <RadioButton Style="{StaticResource ToggleRadioButtonStyle}" Content="Low"/>
-                                    <RadioButton Style="{StaticResource ToggleRadioButtonStyle}" Content="Std"/>
-                                    <RadioButton Style="{StaticResource ToggleRadioButtonStyle}" Content="High"/>
-                                </RadioButtons>
-                            </StackPanel>
-                            <Grid
+                                        <RadioButton Style="{StaticResource ToggleRadioButtonStyle}" Content="Low"/>
+                                        <RadioButton Style="{StaticResource ToggleRadioButtonStyle}" Content="Std"/>
+                                        <RadioButton Style="{StaticResource ToggleRadioButtonStyle}" Content="High"/>
+                                    </RadioButtons>
+                                </StackPanel>
+                                <Grid
                             ColumnSpacing="8"
                             Visibility="{x:Bind ConvertModel.UseFFMpeg.Value, Mode=OneWay, Converter={StaticResource BoolVisibilityConverter}}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="Auto"/>
-                                </Grid.RowDefinitions>
-                                <Slider
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <Slider
                                 Grid.Column="0"
                                 Grid.Row="0"
                                 Header="CRF"
@@ -186,7 +199,7 @@
                                 LargeChange="5"
                                 SnapsTo="StepValues"
                                 Value="{x:Bind ConvertModel.CRF.Value, Mode=TwoWay, Converter={StaticResource IntDoubleConverter}}"/>
-                                <TextBlock
+                                    <TextBlock
                                 Grid.Column="1"
                                 Grid.Row="0"
                                 MinWidth="24"
@@ -194,34 +207,34 @@
                                 VerticalAlignment="Bottom"
                                 TextAlignment="Right"
                                 Text="{x:Bind ConvertModel.CRF.Value, Mode=OneWay}"/>
-                                <Border
+                                    <Border
                                 Grid.Row="1"
                                 Grid.Column="0"
                                 Margin="0,0,0,0" Background="White" 
                                 Padding="8,1,8,2" HorizontalAlignment="Center">
-                                    <TextBlock HorizontalAlignment="Center" Text="{x:Bind ConvertModel.CRFHint.Value, Mode=OneWay}" Foreground="{x:Bind ConvertModel.CRFHintBrush.Value, Mode=OneWay}"/>
-                                </Border>
-                            </Grid>
-                            <ComboBox
+                                        <TextBlock HorizontalAlignment="Center" Text="{x:Bind ConvertModel.CRFHint.Value, Mode=OneWay}" Foreground="{x:Bind ConvertModel.CRFHintBrush.Value, Mode=OneWay}"/>
+                                    </Border>
+                                </Grid>
+                                <ComboBox
                             Header="Codec"
                             HorizontalAlignment="Stretch"
                             ItemsSource="{x:Bind ConvertModel.CodecOptionList, Mode=OneTime}"
                             SelectedItem="{x:Bind ConvertModel.CodecOption.Value, Mode=TwoWay}"/>
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
-            </ScrollViewer>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
 
-        </Grid>
-        <Grid Grid.Column="1" Margin="0,50,0,0">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="*"/>
-                <RowDefinition Height="Auto"/>
-            </Grid.RowDefinitions>
-            <local:AnalysisView Grid.Row="0" x:Name="AnalysisView"/>
+            </Grid>
+            <Grid Grid.Column="1" Margin="0,50,0,0" Width="400">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <local:AnalysisView Grid.Row="0" x:Name="AnalysisView"/>
                 <TextBlock Grid.Row="1" Text="Conversion Failed" Foreground="{ThemeResource SystemFillColorCautionBrush}" Visibility="{x:Bind ConvertModel.HasError.Value, Mode=OneWay}"/>
+            </Grid>
         </Grid>
-    </Grid>
         <Grid Visibility="{x:Bind ConvertModel.IsConverting.Value, Mode=OneWay}" Background="{ThemeResource SystemFillColorNeutralBrush}">
             <Border Style="{StaticResource CardStyle}" Background="{ThemeResource ControlSolidFillColorDefaultBrush}" HorizontalAlignment="Center" VerticalAlignment="Center">
                 <StackPanel Orientation="Vertical" HorizontalAlignment="Center" VerticalAlignment="Center">

@@ -13,7 +13,7 @@ using Windows.Storage.Streams;
 // To learn more about WinUI, the WinUI project structure,
 // and more about our project templates, see: http://aka.ms/winui-project-info.
 
-namespace DukeBox.view;
+namespace DukeBox.view.dialog;
 
 /// <summary>
 /// ペアリング情報 (host:port + fingerprint + name) を QR で表示する ContentDialog。

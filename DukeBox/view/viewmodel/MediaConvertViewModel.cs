@@ -11,6 +11,7 @@ using Reactive.Bindings;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Reactive.Concurrency;
@@ -95,11 +96,20 @@ public class MediaConvertViewModel {
     private readonly ISettingsService _settingsService;
     private readonly IDialogService _dialogService;
     private readonly IDBService _dBService;
+    private IMediaListSource _mediaListSource;
+    private List<IMediaFile> TargetList;
 
-    public MediaConvertViewModel(ISettingsService settingsService, IDialogService dialogService, IDBService dBService) {
+    public ReactiveProperty<bool> HasNext { get; } = new();
+    public ReactiveProperty<bool> HasPrev { get; } = new();
+    public ReactiveCommand NextCommand { get; } = new();
+    public ReactiveCommand PrevCommand { get; } = new();
+
+    public MediaConvertViewModel(ISettingsService settingsService, IDialogService dialogService, IDBService dBService, IMediaListSource source, IMediaFile initialFile) {
         _settingsService = settingsService;
         _dialogService = dialogService;
         _dBService = dBService;
+        _mediaListSource = source;
+        TargetList = _mediaListSource.GetMediaList(MediaListMode.LISTED).Where(it => it.BooMediaType == "v").ToList();
         SourceName = SourceFile.Select(f => f?.Name ?? "").ToReadOnlyReactiveProperty<string>();
         Task.Run(async () => {
             var best = GGEncoder.BestEncoder;
@@ -118,13 +128,14 @@ public class MediaConvertViewModel {
         Encoder = UseFFMpeg.CombineLatest(BestEncoder, (ffmpeg,best) => ffmpeg && best!=null ? best : GGEncoder.Software).ToReadOnlyReactiveProperty<GGEncoder>();
         MinCRF = Encoder.Select(enc => enc.MinCRF).ToReadOnlyReactiveProperty<int>();
         EncoderName = Encoder.Select(enc => enc.Label).ToReadOnlyReactiveProperty<string>();
-        Observable.CombineLatest(SourceFile, UseFFMpeg, async (item, ffmpeg) => {
-            if (item == null ) {
+        SourceFile.Subscribe(async (item) => {
+            if (item == null) {
                 SourceInfo.Value = null;
                 DestinationInfo.Value = null;
             }
             else {
-                var processor = new MediaProcessor(ffmpeg);
+                //var processor = new MediaProcessor(ffmpeg);
+                var processor = MediaProcessor.SharedInstance;
                 var srcAnalysis = await processor.AnalyzeAsync(item.Path);
                 var dstAnalysis = item.Converted ? await processor.AnalyzeAsync(ConvertedFilePath) : null;
                 _dialogService.DispatcherQueue?.TryEnqueue(() => {
@@ -132,8 +143,14 @@ public class MediaConvertViewModel {
                     DestinationInfo.Value = dstAnalysis;
                 });
             }
-            return System.Reactive.Unit.Default;
-        }).Subscribe();
+        });
+
+        NextCommand.Subscribe(() => {
+            UpdateSourceFile(+1);
+        });
+        PrevCommand.Subscribe(() => {
+            UpdateSourceFile(-1);
+        });
 
 
         MaxBitRate.Subscribe(v => SelectedBitRate.Value = FindOrAddBitRate(v));
@@ -174,6 +191,34 @@ public class MediaConvertViewModel {
             }
             return System.Reactive.Unit.Default;
         }).Subscribe();
+
+        SetSourceFile(initialFile);
+    }
+
+    public void SetSourceFile(IMediaFile file) {
+        var list = TargetList;
+        SetSourceFileByIndex(list.IndexOfEx(it=>it.Id==file.Id));
+    }
+
+    public void SetSourceFileByIndex(int index) {
+        var list = TargetList;
+        if (index < 0 || list.Count<=index) return;
+
+        var item = list[index];
+        SourceFile.Value = item;
+        HasNext.Value = index + 1 < list.Count;
+        HasPrev.Value = 0 < index;
+        _mediaListSource.CurrentItem = item;
+        IsProcessed.Value = false;
+    }
+
+    public void UpdateSourceFile(int offset) {
+        var list = TargetList;
+        var current = SourceFile.Value;
+        if (current == null) return;
+        var index = list.IndexOfEx(it => it.Id == current.Id);
+        if (index < 0) return;
+        SetSourceFileByIndex(index + offset);
     }
 
     public void SaveSettings() {
@@ -188,6 +233,7 @@ public class MediaConvertViewModel {
     #region Conversion
 
     public ReactiveProperty<bool> IsConverting { get; } = new(false);
+    public ReactiveProperty<bool> IsProcessed { get; } = new(false);
     public ReactiveProperty<double> Progress { get; } = new(0.0);
     public ReactiveProperty<string> ProgressMessage { get; } = new();
 
@@ -234,6 +280,7 @@ public class MediaConvertViewModel {
                     return true;
                 });
                 SaveSettings();
+                IsProcessed.Value = true;
                 return true;
             }
             else {
