@@ -1,4 +1,5 @@
 using DukeBox.view.viewmodel;
+using io.github.toyota32k.BooLib.Utils;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
@@ -17,8 +18,12 @@ public sealed partial class LogView : UserControl {
         this.InitializeComponent();
     }
 
+    public static double LogLevelToSliderValue(LogLevel level) => (double)level;
+    public static string LogLevelToText(LogLevel level) => level.ToString();
+    public void SetMinLogLevel(double value) => ViewModel.MinLogLevel.Value = (LogLevel)(int)value;
+
     private void OnLogMessagesChanged(object? sender, NotifyCollectionChangedEventArgs e) {
-        if (ViewModel.StopScroll.Value) return;
+        if (e.Action != NotifyCollectionChangedAction.Add || ViewModel.StopScroll.Value) return;
         DispatcherQueue.TryEnqueue(() => {
             if (ViewModel.LogMessages.Count > 0) {
                 logListView.ScrollIntoView(ViewModel.LogMessages[^1]);

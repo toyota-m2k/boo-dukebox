@@ -288,6 +288,16 @@ public class LogLevelToColorConverter : IValueConverter {
     }
 }
 
+public class LogLevelSliderToolTipConverter : IValueConverter {
+    public object Convert(object value, Type targetType, object parameter, string language) {
+        return LogView.LogLevelToText((LogLevel)(int)(double)value);
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, string language) {
+        throw new NotSupportedException();
+    }
+}
+
 public class ThousandsSeparatorConverter : IValueConverter {
     public object Convert(object value, Type t, object p, string l) => value is long n ? n.ToString("N0") : value;
     public object ConvertBack(object value, Type t, object p, string l) => throw new NotSupportedException();

@@ -1,8 +1,11 @@
-using DukeBox.DI.contract;
+Ôªøusing DukeBox.DI.contract;
 using io.github.toyota32k.BooLib.Utils;
 using Reactive.Bindings;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
+using System.ComponentModel;
 using System.Linq;
 using System.Text;
 using Windows.ApplicationModel.DataTransfer;
@@ -19,26 +22,30 @@ public class LogMessage {
 }
 
 public class LogViewModel : IUtLogger {
-    private const int STATUS_MAX_LINES = 500; // ç≈ëÂçsêî
+    private const int STATUS_MAX_LINES = 500; // ÊúÄÂ§ßË°åÊï∞
     private readonly ObservableCollection<LogMessage> _logMessages = new();
+    private readonly VisibleLogCollection _visibleLogMessages = new();
     public ReadOnlyObservableCollection<LogMessage> LogMessages { get; }
+    public ReactiveProperty<LogLevel> MinLogLevel { get; } = new(LogLevel.VERBOSE);
     private readonly IMainThreadService _mainThreadService;
     public ReactivePropertySlim<bool> StopScroll = new(false);
     public ReactiveCommandSlim ClearCommand = new();
     public ReactiveCommandSlim CopyCommand = new();
 
     public LogViewModel(IMainThreadService mainThreadService) {
-        LogMessages = new ReadOnlyObservableCollection<LogMessage>(_logMessages);
+        LogMessages = new ReadOnlyObservableCollection<LogMessage>(_visibleLogMessages);
         _mainThreadService = mainThreadService;
-        ClearCommand.Subscribe(_logMessages.Clear);
+        MinLogLevel.Subscribe(level => _mainThreadService.Run(() =>
+            _visibleLogMessages.ReplaceAll(_logMessages.Where(log => log.Level >= level))));
+        ClearCommand.Subscribe(ClearLog);
 
         CopyCommand.Subscribe(() => {
-            // _logMessages Çâ¸çsãÊêÿÇËÇÃï∂éöóÒÇ…ïœä∑
-            var sb = _logMessages.Aggregate(new StringBuilder(), (acc, log) => {
+            // _logMessages „ÇíÊîπË°åÂå∫Âàá„Çä„ÅÆÊñáÂ≠óÂàó„Å´Â§âÊèõ
+            var sb = _visibleLogMessages.Aggregate(new StringBuilder(), (acc, log) => {
                 acc.AppendLine($"[{log.Level}] {log.Message}");
                 return acc;
             });
-            // ÉNÉäÉbÉvÉ{Å[ÉhÇ…ÉRÉsÅ[
+            // „ÇØ„É™„ÉÉ„Éó„Éú„Éº„Éâ„Å´„Ç≥„Éî„Éº
             var dataPackage = new DataPackage();
             dataPackage.SetText(sb.ToString());
             Clipboard.SetContent(dataPackage);
@@ -47,12 +54,18 @@ public class LogViewModel : IUtLogger {
 
     public void Output(LogLevel level, string message) {
         _mainThreadService.Run(() => {
-            // ÉçÉOÇí«â¡
-            _logMessages.Add(new LogMessage(level, message));
+            // „É≠„Ç∞„ÇíËøΩÂä†
+            var log = new LogMessage(level, message);
+            _logMessages.Add(log);
+            if (log.Level >= MinLogLevel.Value) {
+                _visibleLogMessages.Add(log);
+            }
 
-            // çsêîÇ™ STATUS_MAX_LINES Çí¥Ç¶ÇΩèÍçáÅAå√Ç¢ÉçÉOÇçÌèú
+            // Ë°åÊï∞„Åå STATUS_MAX_LINES „ÇíË∂Ö„Åà„ÅüÂ†¥Âêà„ÄÅÂè§„ÅÑ„É≠„Ç∞„ÇíÂâäÈô§
             while (_logMessages.Count > STATUS_MAX_LINES) {
+                var oldest = _logMessages[0];
                 _logMessages.RemoveAt(0);
+                _visibleLogMessages.Remove(oldest);
             }
         });
     }
@@ -68,6 +81,21 @@ public class LogViewModel : IUtLogger {
     }
 
     public void ClearLog() {
-        _logMessages.Clear();
+        _mainThreadService.Run(() => {
+            _logMessages.Clear();
+            _visibleLogMessages.Clear();
+        });
+    }
+
+    private sealed class VisibleLogCollection : ObservableCollection<LogMessage> {
+        public void ReplaceAll(IEnumerable<LogMessage> messages) {
+            Items.Clear();
+            foreach (var message in messages) {
+                Items.Add(message);
+            }
+            OnPropertyChanged(new PropertyChangedEventArgs(nameof(Count)));
+            OnPropertyChanged(new PropertyChangedEventArgs("Item[]"));
+            OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));
+        }
     }
 }
