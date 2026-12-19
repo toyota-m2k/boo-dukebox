@@ -200,3 +200,7 @@ installer/              MSI / MSIX build scripts
 - [ReactiveProperty](https://github.com/runceel/ReactiveProperty)
 - [WinUI.TableView](https://github.com/w-ahmad/WinUI.TableView)
 - [QRCoder](https://github.com/Shane32/QRCoder)
+
+## License
+
+DukeBox is released under the [GNU General Public License v3.0](LICENSE).

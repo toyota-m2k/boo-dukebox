@@ -200,3 +200,7 @@ installer/              MSI / MSIX 作成スクリプト
 - [ReactiveProperty](https://github.com/runceel/ReactiveProperty)
 - [WinUI.TableView](https://github.com/w-ahmad/WinUI.TableView)
 - [QRCoder](https://github.com/Shane32/QRCoder)
+
+## ライセンス
+
+DukeBox は [GNU General Public License v3.0](LICENSE) のもとで公開しています。
