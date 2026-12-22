@@ -2,7 +2,7 @@
 
 **English** | [日本語](README.ja.md)
 
-DukeBox is a Windows server app that serves the media files on your PC (videos, music, and photos) to your home LAN over HTTP / HTTPS.
+DukeBox is a jukebox server app runs on Windows that serves the media files on your PC (videos, music, and photos) to your home LAN over HTTP / HTTPS.
 Register a folder and DukeBox detects the files in it automatically, so client apps on phones and tablets can list and play them.
 
 > [!WARNING]
