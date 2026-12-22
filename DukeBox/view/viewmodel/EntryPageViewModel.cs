@@ -297,6 +297,19 @@ public class EntryPageViewModel {
         if (dstFolder == null) {
             return;
         }
+        await AddPathAsync(dstFolder, currentChannel);
+    }
+
+    public async Task AddPathAsync(string path) {
+        var currentChannel = SelectedChannel.Value;
+        if (currentChannel == null) {
+            await _dialogService.ShowMessage("Source Folder", "Please select a channel first.");
+            return;
+        }
+        await AddPathAsync(path, currentChannel);
+    }
+
+    private async Task AddPathAsync(string dstFolder, ICategory currentChannel) {
         if (!await CheckPathConfliction(dstFolder, false)) {
             return;
         }
@@ -323,8 +336,10 @@ public class EntryPageViewModel {
                 if (newEntry == null) {
                     return false;
                 }
-                PathInChannel.Add(newEntry);
-                SelectedPath.Value = newEntry;
+                if (SelectedChannel.Value != null && IsSameCategory(currentChannel, SelectedChannel.Value)) {
+                    PathInChannel.Add(newEntry);
+                    SelectedPath.Value = newEntry;
+                }
                 _dirty = true;
                 return true;
             });

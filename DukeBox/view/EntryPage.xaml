@@ -124,6 +124,9 @@
                                 <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource ListBorderStyle}">
                                     <ListView x:Name="Folders"
                                           SelectionMode="Single"
+                                          AllowDrop="True"
+                                          DragOver="Folders_DragOver"
+                                          Drop="Folders_Drop"
                                           ItemsSource="{x:Bind ViewModel.PathInChannel}"
                                           SelectedItem="{x:Bind ViewModel.SelectedPath.Value, Mode=TwoWay}">
                                         <ListView.ItemTemplate>
