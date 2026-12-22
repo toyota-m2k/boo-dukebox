@@ -54,7 +54,12 @@ public sealed partial class EntryPage : Page, INavigationAware {
         var invalidItems = false;
         foreach (var item in items) {
             if (item is StorageFolder folder && !string.IsNullOrWhiteSpace(folder.Path)) {
-                await ViewModel.AddPathAsync(folder.Path);
+                if (ReferenceEquals(sender, Channels)) {
+                    await ViewModel.AddChannelAndPathAsync(folder.Name, folder.Path);
+                }
+                else {
+                    await ViewModel.AddPathAsync(folder.Path);
+                }
             }
             else {
                 invalidItems = true;
