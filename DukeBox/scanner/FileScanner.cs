@@ -9,11 +9,11 @@ namespace DukeBox.scanner;
 public class FileScanner {
     private static readonly UtLog Logger = new UtLog("FileScanner");
 
-    public static readonly HashSet<string> VIDEO_EXTS = new([".mp4",], StringComparer.OrdinalIgnoreCase);
-    public static readonly HashSet<string> AUDIO_EXTS = new([".mp3",], StringComparer.OrdinalIgnoreCase);
-    public static readonly HashSet<string> IMAGE_EXTS = new([".jpg", ".png", ".jpeg"], StringComparer.OrdinalIgnoreCase);
-    public static readonly HashSet<string> MEDIA_EXTS = new([.. VIDEO_EXTS, .. AUDIO_EXTS, .. IMAGE_EXTS], StringComparer.OrdinalIgnoreCase);
-    public static readonly HashSet<string> AV_EXTS = new([.. VIDEO_EXTS, .. AUDIO_EXTS], StringComparer.OrdinalIgnoreCase);
+    public static readonly HashSet<string> VIDEO_EXTS = new((string[])[".mp4",".mov"], StringComparer.OrdinalIgnoreCase);
+    public static readonly HashSet<string> AUDIO_EXTS = new((string[])[".mp3",".m4a", ".3gp"], StringComparer.OrdinalIgnoreCase);
+    public static readonly HashSet<string> IMAGE_EXTS = new((string[])[".jpg", ".png", ".jpeg", ".gif"], StringComparer.OrdinalIgnoreCase);
+    public static readonly HashSet<string> MEDIA_EXTS = new((string[])[.. VIDEO_EXTS, .. AUDIO_EXTS, .. IMAGE_EXTS], StringComparer.OrdinalIgnoreCase);
+    public static readonly HashSet<string> AV_EXTS = new((string[])[.. VIDEO_EXTS, .. AUDIO_EXTS], StringComparer.OrdinalIgnoreCase);
 
     public static bool IsMediaFile(string filePath) {
         var ext = Path.GetExtension(filePath);

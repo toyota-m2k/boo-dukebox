@@ -94,7 +94,7 @@ public class ListingFileService : IListingFileService {
     private async Task<bool> TryUpsert(FileInfo file, long category) {
         return await DBService.EditMediaFileStore(async store => {
             var meta = await MediaMetaDataRetriever.FromPathAsync(file.FullName);
-            if (meta.IsEmpty) {
+            if (meta==null) {
                 if (_toBeRetried.TryGetValue(file.FullName, out RetryInfo? info) && info!=null) {
                     // リトライカウントをインクリメント
                     info.Count++;
@@ -110,9 +110,13 @@ public class ListingFileService : IListingFileService {
                 return false;
             }
             try {
-                var duration = meta.Duration.TotalMilliseconds;
+                var duration = meta switch { 
+                    VideoMetaData v => v.Duration.TotalMilliseconds, 
+                    AudioMetaData a => a.Duration.TotalMilliseconds, 
+                    _ => 0 
+                };
                 var mediaCreationDate = meta.CreationDate;
-                var item = store.AddOrUpdate(file.FullName, Path.GetFileNameWithoutExtension(file.Name), file.Length, file.Extension, mediaCreationDate, (long)Math.Round(duration), category: category);
+                var item = store.AddOrUpdate(file.FullName, meta.ItemName, file.Length, file.Extension, mediaCreationDate, (long)Math.Round(duration), category: category);
                 // もし古いコンバート済みファイルがあれば削除しておく
                 var convetedFile = DBService.GetConvertedFilePath(item);
                 FileUtil.SafeDelete(convetedFile);
