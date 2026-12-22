@@ -91,7 +91,7 @@ DukeBox provides a BooTube-compatible REST API. The following player apps can us
 |---|---|---|
 | [ButlerDeck](https://github.com/toyota-m2k/boo-win) | Windows | Player app for Windows. Includes simple editing of DukeBox's source videos |
 | [BooDroid](https://github.com/toyota-m2k/boodroid) | Android | Player app for Android |
-| [BooTauri2](https://github.com/toyota-m2k/boo-tauri2) | Mac / iOS | Cross-platform player |
+| [BooTauri2](https://github.com/toyota-m2k/boo-tauri2) | Windows / Mac / iOS / Android | Cross-platform player (experimental) |
 
 [BooTube](https://github.com/toyota-m2k/ytplayer) is another server app based on the same protocol. It shares videos obtained from YouTube on your home LAN (it is an experimental implementation, so it has no installer).
 
