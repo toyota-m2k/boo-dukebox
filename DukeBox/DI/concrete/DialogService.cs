@@ -9,14 +9,14 @@ using Windows.Foundation;
 namespace DukeBox.DI.concrete; 
 
 class DialogBuilder : IDialogBuilder {
-    enum DialogType {
-        Confirm, // OK
-        OkCancel, // OK Cancel
-        YesNo, // Yes No
-        Custom, // Custom buttons
-    }
+    //enum DialogType {
+    //    Confirm, // OK
+    //    OkCancel, // OK Cancel
+    //    YesNo, // Yes No
+    //    Custom, // Custom buttons
+    //}
 
-    DialogType _dialogType = DialogType.Custom;
+    //DialogType _dialogType = DialogType.Custom;
 
     ContentDialog Dialog;
     //public DialogBuilder(XamlRoot xamlRoot) {

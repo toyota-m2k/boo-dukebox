@@ -251,6 +251,12 @@ public class MediaConvertViewModel {
             Logger.Error("SourceFile is null.");
             return false;
         }
+        var orgMeta = await MediaMetaDataRetriever.FromPathAsync(file.Path) as IAVMetaData;
+        if (orgMeta == null) {
+            Logger.Error($"Failed to retrieve metadata for file: {file.Path}");
+            return false;
+        }
+
         HasError.Value = false;
         DestinationInfo.Value = null;
         IsConverting.Value = true;
@@ -258,6 +264,7 @@ public class MediaConvertViewModel {
 
         var inFile = file.Path;
         var outFile = _dBService.GetConvertedFilePath(file);
+
 
         try {
             var converter = new MediaProcessor(UseFFMpeg.Value) {
@@ -293,10 +300,9 @@ public class MediaConvertViewModel {
         catch (Exception ex) {
             Logger.Error(ex, "Error during conversion.");
             FileUtil.SafeDelete(outFile);
-            var meta = await MediaMetaDataRetriever.FromPathAsync(file.Path);
             var fi = new FileInfo(file.Path);
             _dBService.EditMediaFileStore(store => {
-                store.Update(file, converted: false, size: fi.Length, duration:(long)meta.Duration.TotalMilliseconds);
+                store.Update(file, converted: false, size: fi.Length, duration:(long)orgMeta.Duration.TotalMilliseconds);
                 return true;
             });
             HasError.Value = true;

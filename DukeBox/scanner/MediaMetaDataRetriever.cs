@@ -3,25 +3,75 @@ using io.github.toyota32k.BooLib.Utils;
 using System;
 using System.Globalization;
 using System.IO;
+using System.Net.Http.Headers;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Windows.Media.Editing;
 using Windows.Storage;
+using Windows.Storage.FileProperties;
 using static io.github.toyota32k.BooLib.Media.GGAnalyzer;
 
 namespace DukeBox.scanner; 
 
+
 /**
  * メディアファイルから、作成日時（撮影日時）と Durationを取得するクラス
  */
-public class MediaMetaDataRetriever {
-    public DateTimeOffset CreationDate { get; private set; } = DateTimeOffset.MinValue;
-    public TimeSpan Duration { get; private set; } = TimeSpan.Zero;
-    public static MediaMetaDataRetriever Empty { get; } = new MediaMetaDataRetriever();
-    private MediaMetaDataRetriever() {
+public static class MediaMetaDataRetriever {
+    //public DateTimeOffset CreationDate { get; private set; } = DateTimeOffset.MinValue;
+    //public TimeSpan Duration { get; private set; } = TimeSpan.Zero;
+    //public static MediaMetaDataRetriever Empty { get; } = new MediaMetaDataRetriever();
+    //public string FilePath { get; }
+    //public StorageItemContentProperties Properties { get; }
+    //private MediaMetaDataRetriever(string filePath, StorageItemContentProperties props) {
+    //    FilePath = filePath;
+    //    Properties = props;
+    //}
 
+    private static async Task<IMetaData?> GetMetaData(string path, StorageItemContentProperties properties) {
+        var ext = Path.GetExtension(path);
+        if (FileScanner.IMAGE_EXTS.Contains(ext)) {
+            var props = await properties.GetImagePropertiesAsync();
+            var date = await GetTakenDateAsync(path, properties);
+            return new ImageMetaData {
+                FileName = Path.GetFileNameWithoutExtension(path),
+                Type = MediaType.PHOTO,
+                CreationDate = date,
+                Width = (int)props.Width,
+                Height = (int)props.Height
+            };
+        }
+        else if (FileScanner.VIDEO_EXTS.Contains(ext)) {
+            var props = await properties.GetVideoPropertiesAsync();
+            var date = await GetEncodedDateAsync(path, properties);
+            return new VideoMetaData {
+                FileName = Path.GetFileNameWithoutExtension(path),
+                Type = MediaType.VIDEO,
+                CreationDate = date,
+                Duration = props.Duration,
+                Width = (int)props.Width,
+                Height = (int)props.Height
+            };
+        }
+        else if (FileScanner.AUDIO_EXTS.Contains(ext)) {
+            var props = await properties.GetMusicPropertiesAsync();
+            var date = await GetEncodedDateAsync(path, properties);
+            return new AudioMetaData {
+                FileName = Path.GetFileNameWithoutExtension(path),
+                Type = MediaType.AUDIO,
+                CreationDate = date,
+                Duration = props.Duration,
+                Album = props.Album,
+                Artist = props.Artist,
+                Title = props.Title
+            };
+        }
+        else {
+            return null;
+        }
     }
-    public bool IsEmpty => CreationDate == DateTimeOffset.MinValue;
+
+    //public bool IsEmpty => CreationDate == DateTimeOffset.MinValue;
     private static readonly UtLog Logger = new UtLog(typeof(MediaMetaDataRetriever));
     public static bool PreferFFMpeg { get; set; } = true;
     private const string PROP_DURATION = "System.Media.Duration";   // ulong (100ns 単位)
@@ -34,47 +84,33 @@ public class MediaMetaDataRetriever {
     private static DateTimeOffset? Validate(DateTimeOffset dto) =>
         dto < MinValid || dto > DateTimeOffset.UtcNow.AddDays(1) ? null : dto;
 
-
     /**
      * ファイルパスを与えて、MediaMetaDataRetrieverを取得する。
      */
-    public static async Task<MediaMetaDataRetriever> FromPathAsync(string path) {
-        var ext = Path.GetExtension(path);
-        DateTimeOffset creationDate = DateTimeOffset.MinValue;
-        TimeSpan duration = TimeSpan.Zero;
-        try {
-            if (FileScanner.IMAGE_EXTS.Contains(ext)) {
-                creationDate = await GetTakenDateAsync(path);
-            }
-            else if (FileScanner.AV_EXTS.Contains(ext) || IsMp4Family(ext)) {
-                var analysis = AnalyzeByFFProbe(path);
-                creationDate = await GetEncodedDateAsync(path, analysis);
-                duration = await GetDurationAsync(path, analysis) ?? TimeSpan.Zero;
-            }
-            return new MediaMetaDataRetriever {
-                CreationDate = creationDate,
-                Duration = duration
-            };
+    public static async Task<IMetaData?> FromPathAsync(string path) {
+        try { 
+            var file = await StorageFile.GetFileFromPathAsync(path);
+            var props = file.Properties;
+            return await GetMetaData(path, props);
         }
         catch (Exception e) {
-            Logger.Error(e, $"failed to resolve media date: {path}");
-            return MediaMetaDataRetriever.Empty;
+            Logger.Error(e, $"failed to retrieve metadata for file: {path}");
+            return null;
         }
     }
 
     /**
      * Windows の Shell API (FileStorageのAPI) を使って Dateプロパティを取得する。
      */
-    private static async Task<DateTimeOffset?> DateFromShellAsync(string path, string propName) {
+    private static async Task<DateTimeOffset?> DateFromShellAsync(StorageItemContentProperties properties, string propName) {
         try {
-            var file = await StorageFile.GetFileFromPathAsync(path);
-            var props = await file.Properties.RetrievePropertiesAsync(new[] { propName });
-            if (props.TryGetValue(propName, out var v) && v is DateTimeOffset dto) {
+            var p = await properties.RetrievePropertiesAsync(new[] { propName });
+            if (p.TryGetValue(propName, out var v) && v is DateTimeOffset dto) {
                 return Validate(dto);
             }
         }
         catch (Exception e) {
-            Logger.Error(e, $"failed to retrieve shell property: {propName} from {path}");
+            Logger.Error(e, $"failed to retrieve shell property: {propName}");
         }
         return null;
     }
@@ -82,12 +118,12 @@ public class MediaMetaDataRetriever {
     /**
      * FFProbe(GGAnalyzer) を使って作成日時を取得
      */
-    private static async Task<DateTimeOffset?> DateFromAnalyzerAsync(string path, Analysis? analysis) {
-        if (analysis==null) {
-            return null;
-        }
-        return analysis.CreationDate is { } dto ? Validate(dto) : null;
-    }
+    //private static async Task<DateTimeOffset?> DateFromAnalyzerAsync(string path, Analysis? analysis) {
+    //    if (analysis==null) {
+    //        return null;
+    //    }
+    //    return analysis.CreationDate is { } dto ? Validate(dto) : null;
+    //}
 
     /**
      * Windows の Shell API (FileStorageのAPI) を使って MP3のSystem.Media.Yearプロパティを取得
@@ -148,28 +184,11 @@ public class MediaMetaDataRetriever {
     }
 
     /**
-     * GGAnalyzer (ffprobe) を実行
-     */
-    private static Analysis? AnalyzeByFFProbe(string path) {
-        if (!PreferFFMpeg || !GGConfig.UseFFMpeg) {
-            // ffmpegを使わない設定なら nullを返す。
-            return null;
-        }
-        try {
-            return GGAnalyzer.Analyze(path);
-        }
-        catch (Exception e) {
-            Logger.Error(e, $"ffprobe failed: {path}");
-            return null;
-        }
-    }
-
-    /**
      * 画像ファイルの撮影日時を取得する。
      * Shellプロパティ --> ファイル名 --> ファイルシステムの作成日時／更新日時 の順で取得する。
      */
-    private static async Task<DateTimeOffset> GetTakenDateAsync(string path) {
-        return await DateFromShellAsync(path, PROP_DATE_TAKEN) 
+    private static async Task<DateTimeOffset> GetTakenDateAsync(string path, StorageItemContentProperties props) {
+        return await DateFromShellAsync(props, PROP_DATE_TAKEN) 
             ?? DateFromFilename(path) 
             ?? DateFromFileSystem(path);
     }
@@ -178,52 +197,9 @@ public class MediaMetaDataRetriever {
      * 動画／音声ファイルの作成日時を取得する。
      * ffprobe --> Shellプロパティ --> ファイル名 --> ファイルシステムの作成日時／更新日時 の順で取得する。
      */
-    private static async Task<DateTimeOffset> GetEncodedDateAsync(string path, Analysis? analysis) {
-        return await DateFromAnalyzerAsync(path, analysis)
-               ?? await DateFromShellAsync(path, PROP_DATE_ENCODED)
+    private static async Task<DateTimeOffset> GetEncodedDateAsync(string path, StorageItemContentProperties props) {
+        return await DateFromShellAsync(props, PROP_DATE_ENCODED)
                ?? DateFromFilename(path)
                ?? DateFromFileSystem(path);
     }
-
-    /**
-     * 動画／音声ファイルの再生時間を取得する。
-     * ffprobe --> Shell --> MediaClip の順で取得する。
-     */
-    private static async Task<TimeSpan?> GetDurationAsync(string path, Analysis? analysis = null) {
-        //if (!FileScanner.IsAVFile(path)) {
-        //    return null;
-        //}
-        if (analysis != null) {
-            return analysis.Duration;
-        }
-
-        StorageFile file;
-        try {
-            file = await StorageFile.GetFileFromPathAsync(path);
-        }
-        catch (Exception) {
-            Logger.Error($"Failed to open media file: {path}");
-            return null;
-        }
-
-        try {
-            var props = await file.Properties.RetrievePropertiesAsync((string[])[PROP_DURATION]);
-            if (props.TryGetValue(PROP_DURATION, out var v) && v is ulong ticks && ticks > 0) {
-                return TimeSpan.FromTicks((long)ticks);
-            }
-        }
-        catch (Exception) {
-            Logger.Error($"Failed to retrieve duration property: {path}");
-        }
-
-        try {
-            var clip = await MediaClip.CreateFromFileAsync(file);
-            return clip.OriginalDuration;
-        }
-        catch (Exception) {
-            Logger.Error($"Failed to analyze media file by MediaClip: {path}");
-            return null;
-        }
-    }
-
 }

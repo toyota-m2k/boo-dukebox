@@ -55,14 +55,14 @@ public class CategoryList : IMutableCategoryStore {
     }
     public void Remove(ICategory entry) {
         lock (_connector) {
-            _categories.Remove(CategoryEntry.FromCategory(entry));
+            RemoveCore(CategoryEntry.FromCategory(entry));
         }
     }
     public void Remove(long id) {
         lock (_connector) {
             var entry = Get(id);
             if (entry != null) {
-                _categories.Remove(CategoryEntry.FromCategory(entry));
+                RemoveCore(CategoryEntry.FromCategory(entry));
             }
         }
     }
@@ -70,9 +70,16 @@ public class CategoryList : IMutableCategoryStore {
         lock (_connector) {
             var entry = GetByName(name);
             if (entry != null) {
-                _categories.Remove(CategoryEntry.FromCategory(entry));
+                RemoveCore(CategoryEntry.FromCategory(entry));
             }
         }
+    }
+
+    // 渡されたインスタンスが AsNoTracking で取得したものでも、同じ Id のインスタンスが既に追跡されている場合
+    // (FileEntry の Include(CategoryRef) 経由など)に DbSet.Remove すると Attach が衝突するため、追跡中のインスタンスを優先する。
+    private void RemoveCore(CategoryEntry entry) {
+        var target = _categories.Local.FirstOrDefault(it => it.Id == entry.Id) ?? entry;
+        _connector.Entry(target).State = EntityState.Deleted;
     }
 
 }

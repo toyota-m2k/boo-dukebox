@@ -211,18 +211,34 @@ public class EntryPageViewModel {
         if (string.IsNullOrWhiteSpace(name)) {
             return;
         }
+        await AddChannelAsync(name);
+    }
+
+    public async Task AddChannelAndPathAsync(string name, string path) {
+        var channel = await AddChannelAsync(name);
+        if (channel != null) {
+            await AddPathAsync(path, channel);
+        }
+    }
+
+    private async Task<ICategory?> AddChannelAsync(string name) {
+        if (string.IsNullOrWhiteSpace(name)) {
+            await _dialogService.ShowMessage("Channel", "The folder does not have a valid channel name.");
+            return null;
+        }
         if (name == Channels[0].Name) {
             await _dialogService.ShowMessage("Channel", "Default channel is reserved.");
-            return;
+            return null;
         }
         if (null != _dBService.CategoryStore.GetByName(name)) {
             await _dialogService.ShowMessage("Channel", "Channel with the same name already exists.");
-            return;
+            return null;
         }
 
-        await WithBusy("Adding channel...", async () => {
-            await _dBService.EditCategoryStore(async store => {
-                var newCategory = await Task.Run(() => store.Add(name));
+        ICategory? newCategory = null;
+        var added = await WithBusy("Adding channel...", async () => {
+            return await _dBService.EditCategoryStore(async store => {
+                newCategory = await Task.Run(() => store.Add(name));
                 if (newCategory == null) {
                     return false;
                 }
@@ -232,6 +248,11 @@ public class EntryPageViewModel {
                 return true;
             });
         });
+        if (!added) {
+            await _dialogService.ShowMessage("Channel", $"Could not add channel '{name}'.");
+            return null;
+        }
+        return newCategory;
     }
 
     private async void RemoveChannel() {
@@ -297,17 +318,47 @@ public class EntryPageViewModel {
         if (dstFolder == null) {
             return;
         }
+        await AddPathAsync(dstFolder, currentChannel);
+    }
+
+    public async Task AddPathAsync(string path) {
+        var currentChannel = SelectedChannel.Value;
+        if (currentChannel == null) {
+            await _dialogService.ShowMessage("Source Folder", "Please select a channel first.");
+            return;
+        }
+        await AddPathAsync(path, currentChannel);
+    }
+
+    private async Task AddPathAsync(string dstFolder, ICategory currentChannel) {
         if (!await CheckPathConfliction(dstFolder, false)) {
             return;
         }
+        bool hasSubdirectories;
+        try {
+            hasSubdirectories = await WithBusy("Checking source folder...", () =>
+                Task.Run(() => Directory.EnumerateDirectories(dstFolder).Any()));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException) {
+            Logger.Error(ex, $"Failed to inspect source folder '{dstFolder}'.");
+            await _dialogService.ShowMessage("Source Folder", $"Could not inspect folder: {dstFolder}");
+            return;
+        }
+        var folderName = Path.GetFileName(Path.TrimEndingDirectorySeparator(dstFolder));
         var checkBox = new CheckBox() {
             Content = "Scan subdirectories recursively",
-            IsChecked = false,
+            IsChecked = hasSubdirectories,
             Margin = new Microsoft.UI.Xaml.Thickness(0, 10, 0, 0)
         };
+        var content = new StackPanel();
+        content.Children.Add(new TextBlock() {
+            Text = string.IsNullOrEmpty(folderName) ? dstFolder : folderName,
+            TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap
+        });
+        content.Children.Add(checkBox);
         var result = await _dialogService.Builder()
             .Title("Source Folder")
-            .Content(checkBox)
+            .Content(content)
             .ShowOkCancel();
         if (!result) {
             return;
@@ -323,8 +374,10 @@ public class EntryPageViewModel {
                 if (newEntry == null) {
                     return false;
                 }
-                PathInChannel.Add(newEntry);
-                SelectedPath.Value = newEntry;
+                if (SelectedChannel.Value != null && IsSameCategory(currentChannel, SelectedChannel.Value)) {
+                    PathInChannel.Add(newEntry);
+                    SelectedPath.Value = newEntry;
+                }
                 _dirty = true;
                 return true;
             });

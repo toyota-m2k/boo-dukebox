@@ -53,7 +53,9 @@ If Windows Firewall asks for confirmation when you start the server for the firs
 The settings page opens when you start the app.
 
 1. Add a channel with `+` under **Channel**.
-2. Select the channel, then add the folders you want to serve with `+` under **Folder**.
+2. Select the channel, then add the folders you want to serve with `+` under **Folder**, or drag them from File Explorer onto the folder list. Choose whether to scan subfolders for each folder.
+
+Alternatively, drag folders onto the channel list to create a channel named after each folder and add the folder to it. Existing channel names cannot be reused this way.
 
 ### 2. Configure the server
 

@@ -1,4 +1,5 @@
 ﻿using DukeBox.model;
+using DukeBox.scanner;
 using System;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -71,19 +72,10 @@ public class FileEntry : IMediaFile {
     [NotMapped]
     public string BooMediaType {
         get {
-            switch (Type) {
-                case "mp4":
-                    return "v";
-                case "png":
-                case "jpg":
-                case "jpeg":
-                    return "p";
-                case "mp3":
-                case "m4a":
-                    return "a";
-                default:
-                    return ""; // unknown
-            }
+            if (FileScanner.VIDEO_EXTS.Contains(Type)) return "v";
+            if (FileScanner.AUDIO_EXTS.Contains(Type)) return "a";
+            if (FileScanner.IMAGE_EXTS.Contains(Type)) return "p";
+            return ""; // unknown
         }
     }
 
@@ -99,8 +91,11 @@ public class FileEntry : IMediaFile {
                 case "jpg":
                 case "jpeg":
                     return "image/jpeg";
+                case "gif":
+                    return "image/gif";
                 case "mp3":
                 case "m4a":
+                case "3gp":
                     return "audio/mpeg";
                 default:
                     return "application/octet-stream"; // unknown

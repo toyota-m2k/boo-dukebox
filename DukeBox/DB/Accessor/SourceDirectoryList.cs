@@ -53,13 +53,19 @@ public class SourceDirectoryList : IMutableSourceDirectoryStore{
     }
 
     public void Remove(ISourceDirectory entry) {
-        _sourceDirectories.Remove((SourceDirectoryEntry)entry);
+        RemoveCore((SourceDirectoryEntry)entry);
     }
     public void Remove(string path) {
         var entry = GetByPath(path);
         if (entry != null) {
-            _sourceDirectories.Remove((SourceDirectoryEntry)entry);
+            RemoveCore((SourceDirectoryEntry)entry);
         }
+    }
+
+    // DbSet.Remove は未追跡エンティティの関連(CategoryRef)まで Attach して Id 衝突を起こすため、エンティティ単体を Deleted にする。
+    private void RemoveCore(SourceDirectoryEntry entry) {
+        var target = _sourceDirectories.Local.FirstOrDefault(it => it.Id == entry.Id) ?? entry;
+        _connector.Entry(target).State = EntityState.Deleted;
     }
 
     public ConflictType CheckConfliction(string path_, bool includeSubdirectories=true) {

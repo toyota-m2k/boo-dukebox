@@ -1,6 +1,7 @@
 ﻿using DukeBox.DB;
 using DukeBox.DI.contract;
 using DukeBox.model;
+using DukeBox.scanner;
 using io.github.toyota32k.BooLib.Server.http;
 using io.github.toyota32k.BooLib.Server.http.model;
 using io.github.toyota32k.BooLib.Server.http.response;
@@ -246,18 +247,14 @@ public class HttpService : IHttpService {
                         // filter
                         if(it.Deleted) return false;
                         if (!string.IsNullOrWhiteSpace(types)) {
-                            switch(it.Type) {
-                                case "mp4":
+                            switch(it.BooMediaType){
+                                case "v":
                                     if (!video) return false;
                                     break;
-                                case "jpg":
-                                case "jpeg":
-                                case "gif":
-                                case "png":
+                                case "p":
                                     if (!photo) return false;
                                     break;
-                                case "mp3":
-                                case "m4a":
+                                case "a":
                                     if (!audio) return false;
                                     break;
                                 default:

@@ -1,4 +1,5 @@
 ﻿using DukeBox.DI.contract;
+using DukeBox.scanner;
 using System;
 using System.Collections.Generic;
 
@@ -8,12 +9,6 @@ public class MediaFilter : IMediaFilter {
     public long Category = -1; // -1: all / 0: default / 1...
     public IList<bool>? Ratings = null; // null: all / ratings to allow
     public IList<bool>? Marks = null;   // 
-
-    public enum MediaType {
-        VIDEO,
-        AUDIO,
-        PHOTO,
-    }
     public IList<MediaType>? TargetTypes = null;
 
     public MediaType? MediaTypeOf(IMediaFile file) {

@@ -1,6 +1,7 @@
 ﻿using DukeBox.DB;
 using DukeBox.DI.contract;
 using DukeBox.model;
+using DukeBox.scanner;
 using DukeBox.view.dialog;
 using io.github.toyota32k.BooLib.Server.mdns;
 using io.github.toyota32k.BooLib.Utils;
@@ -58,7 +59,7 @@ public class ServerPageViewModel: IMediaListSource {
     public ReactiveProperty<bool> TypeVideoChecked { get; } = new(true);
     public ReactiveProperty<bool> TypeAudioChecked { get; } = new(true);
     public ReactiveProperty<bool> TypePhotoChecked { get; } = new(true);
-    public ReadOnlyReactiveProperty<IList<MediaFilter.MediaType>?> TypeFilterParam { get; }
+    public ReadOnlyReactiveProperty<IList<MediaType>?> TypeFilterParam { get; }
 
     public ReactiveProperty<DateType> DateTarget { get; } = new(DateType.CreationDate);
     public ReactiveProperty<bool> StartDateEnabled { get; } = new(false);
@@ -153,10 +154,10 @@ public class ServerPageViewModel: IMediaListSource {
             if (s.All(it => it) || s.All(it => !it)) {
                 return null;
             }
-            IList<MediaFilter.MediaType> result = new List<MediaFilter.MediaType>();
-            if (s[0]) result.Add(MediaFilter.MediaType.VIDEO);
-            if (s[1]) result.Add(MediaFilter.MediaType.AUDIO);
-            if (s[2]) result.Add(MediaFilter.MediaType.PHOTO);
+            IList<MediaType> result = new List<MediaType>();
+            if (s[0]) result.Add(MediaType.VIDEO);
+            if (s[1]) result.Add(MediaType.AUDIO);
+            if (s[2]) result.Add(MediaType.PHOTO);
             return result;
         }).DistinctUntilChanged().ToReadOnlyReactiveProperty();
 
