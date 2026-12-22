@@ -186,7 +186,7 @@ public class MediaConvertViewModel {
                 CRFHintBrush.Value = new SolidColorBrush(Colors.Blue);
             }
             else {
-                CRFHint.Value = "Dreadful";
+                CRFHint.Value = "Poor";
                 CRFHintBrush.Value = new SolidColorBrush(Colors.Red);
             }
             return System.Reactive.Unit.Default;
