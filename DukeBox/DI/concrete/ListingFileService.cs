@@ -164,11 +164,17 @@ public class ListingFileService : IListingFileService {
                     if (appended.Count > 0|| modified.Count>0) {
                         Logger.Info($"{appended.Count} new files & {modified.Count} modified files found in {scanner.DirectoryPath}");
                         foreach (var file in Enumerable.Concat<FileInfo>(appended,modified)) {
+                            if (ct.IsCancellationRequested) {
+                                break;
+                            }
                             await TryUpsert(file, scanner.Category);
                         }
                     }
                     if (_toBeRetried.Count>0) {
                         foreach(var path in _toBeRetried.Keys) {
+                            if (ct.IsCancellationRequested) {
+                                break;
+                            }
                             await TryUpsert(new FileInfo(path), _toBeRetried[path].Category);
                         }
                     }
@@ -184,6 +190,7 @@ public class ListingFileService : IListingFileService {
             finally {
                 busy.Value = false;
                 lockSemaphoe.Release();
+                Logger.Info("Scanner Stopped.");
             }
         });
     }
@@ -244,6 +251,7 @@ public class ListingFileService : IListingFileService {
             }
             finally {
                 IsRunning.Value = false;
+                Logger.Info("ScanNow() finished.");
             }
         });
     }

@@ -179,7 +179,7 @@ public static class MediaMetaDataRetriever {
                 }
             }
         }
-        Logger.Debug("unexpected format: " + filename);
+//        Logger.Debug("no date in filename: " + filename);
         return null;
     }
 
