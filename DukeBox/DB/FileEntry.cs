@@ -38,7 +38,7 @@ public class FileEntry : IMediaFile {
     public string Name { get; set; } = string.Empty;
     public long Size { get; set; }
     [Required]
-    public string Type { get; set; } = string.Empty;
+    public string Type { get; set; } = string.Empty;            // 拡張子(.なし）
     [Required]
     public string Path { get; set; } = string.Empty;
 
@@ -72,9 +72,10 @@ public class FileEntry : IMediaFile {
     [NotMapped]
     public string BooMediaType {
         get {
-            if (FileScanner.VIDEO_EXTS.Contains(Type)) return "v";
-            if (FileScanner.AUDIO_EXTS.Contains(Type)) return "a";
-            if (FileScanner.IMAGE_EXTS.Contains(Type)) return "p";
+            var ext = '.' + Type;
+            if (FileScanner.VIDEO_EXTS.Contains(ext)) return "v";
+            if (FileScanner.AUDIO_EXTS.Contains(ext)) return "a";
+            if (FileScanner.IMAGE_EXTS.Contains(ext)) return "p";
             return ""; // unknown
         }
     }
@@ -85,6 +86,7 @@ public class FileEntry : IMediaFile {
         get {
             switch (Type) {
                 case "mp4":
+                case "mov":
                     return "video/mp4";
                 case "png":
                     return "image/png";
