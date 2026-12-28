@@ -51,6 +51,7 @@ internal class AppConfigService : IAppConfigService {
 
     public string DBName => $"{AppName}.db";
     public string DBPath => Path.Combine(AppDataPath, DBName);
+    public string LogDirectory => Path.Combine(AppDataPath, "Log");
 
     public string SettingsName => "settings.json";
     public string SettingsPath => Path.Combine(AppDataPath, SettingsName);
@@ -71,6 +72,9 @@ internal class AppConfigService : IAppConfigService {
         var appPath = AppDataPath;
         if (!Directory.Exists(appPath)) {
             Directory.CreateDirectory(appPath);
+        }
+        if (!Directory.Exists(LogDirectory)) {
+            Directory.CreateDirectory(LogDirectory);
         }
         Debug.WriteLine(AppName + " " + AppVersion);
         var exePath = Process.GetCurrentProcess().MainModule!.FileName;

@@ -3,10 +3,13 @@ using DukeBox.DI.contract;
 using DukeBox.view;
 using DukeBox.view.viewmodel;
 using io.github.toyota32k.BooLib.Utils;
+using io.github.toyota32k.BooLib.Utils.logger;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using System;
+using System.Diagnostics;
+using System.IO;
 using System.Threading.Tasks;
 using static DukeBox.view.dialog.FastStartDialog;
 
@@ -70,6 +73,8 @@ namespace DukeBox {
             }
         }
 
+        private UtFileLogger? _fileLogger = null;
+
         /// <summary>
         /// Invoked when the application is launched.
         /// </summary>
@@ -78,9 +83,12 @@ namespace DukeBox {
             _window = new MainWindow();
             _window.Activate();
             _window.AppWindow.Closing += AppWindow_Closing;
+            var appConfigService = GetService<IAppConfigService>();
+            _fileLogger = new UtFileLogger(appConfigService.LogDirectory, 1024 * 1024 * 5, 3);
+            UtLog.GlobalLoggerChain.AddLogger(_fileLogger);
             UtLog.GlobalLoggerChain.AddLogger(GetService<LogViewModel>());
             GetService<IPageService>().Startup(_window.RootFrame);
-            Logger.Info("AppDataPath = " + GetService<IAppConfigService>().AppDataPath);
+            Logger.Info("AppDataPath = " + appConfigService.AppDataPath);
         }
 
         private bool closeConfirmed = false;
@@ -121,8 +129,42 @@ namespace DukeBox {
                     serverStopping = true;
                 });
             }
+            _fileLogger?.Close();
         }
 
+        private void openLogFolder() {
+            try {
+                var fileLogger = _fileLogger;
+                if (fileLogger == null) {
+                    return;
+                }
+                var dir = fileLogger.LogFileDirectory;
+                if (string.IsNullOrEmpty(dir)) {
+                    Logger.Warn("LogFileDirectory is null or empty.");
+                    return;
+                }
+                if (!Directory.Exists(dir)) {
+                    return;
+                }
+                fileLogger.Flush();
+                Process.Start(new ProcessStartInfo() {
+                    FileName = dir,
+                    UseShellExecute = true,
+                    Verb = "open"
+                });
+            }
+            catch (Exception ex) {
+                Logger.Error(ex, "Failed to open the log directory.");
+            }
+        }
+
+        public static void OpenLogFolder() {
+            var app = App.Current as App;
+            if (app == null) {
+                return;
+            }
+            app.openLogFolder();
+        }
 
     }
 }

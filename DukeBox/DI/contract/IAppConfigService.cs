@@ -25,6 +25,8 @@ public interface IAppConfigService {
     string AppDataPath { get; }
     string DBName{ get; }
     string DBPath { get; }
+    string LogDirectory { get; }
+
     string SettingsName { get; }
     string SettingsPath { get; }
     string ConvertedDataPath { get; }

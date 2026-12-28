@@ -28,8 +28,10 @@ public class ServerPageViewModel: IMediaListSource {
     private readonly ISettingsService _settingsService;
     private readonly IDialogService _dialogService;
 
-    public ReactiveCommand StopServerCommand = new ReactiveCommand();
-    public ReactiveCommand ShowQRCodeCommand = new ReactiveCommand();
+    public ReactiveCommand StopServerCommand { get; } = new ReactiveCommand();
+    public ReactiveCommand ShowQRCodeCommand { get; } = new ReactiveCommand();
+
+    public ReactiveCommand OpenLogFolderCommand { get; } = new ReactiveCommand();
 
     #region Filter
 
@@ -120,6 +122,7 @@ public class ServerPageViewModel: IMediaListSource {
 
         StopServerCommand.Subscribe(StopServer);
         ShowQRCodeCommand.Subscribe(ShowQRCode);
+        OpenLogFolderCommand.Subscribe(App.OpenLogFolder);
 
         CategoryList = [CategoryEntry.ALL, CategoryEntry.DEFAULT, .. _dBService.CategoryStore.Enumerable()];
 
